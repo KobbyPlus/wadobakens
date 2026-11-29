@@ -928,8 +928,12 @@ for yi, sp, pid, frm, how in leaves:
 players_out = {str(k): dict(v, tot=r2(v['tot'])) for k, v in P.items() if v['gs'] or v['dr']}
 json.dump(players_out, open('data/players.json', 'w'), separators=(',', ':'))
 # FAAB (current season, from ESPN team counters)
-faab = {S['tid2m'][t['id']]: dict(spent=t['acq']['acquisitionBudgetSpent'], adds=t['acq']['acquisitions'], drops=t['acq']['drops'], trades=t['acq']['trades'])
-        for S in [seasons[int(CUR)]] for t in RAW[CUR]['teams']}
+faab = {}
+for t in RAW[CUR]['teams']:
+    m = seasons[int(CUR)]['tid2m'][t['id']]
+    bids = tx_by[int(CUR)][m]['faab']; net = t['acq']['acquisitionBudgetSpent']
+    budget = RAW[CUR]['settings'].get('budget') or 1000
+    faab[m] = dict(spent=net, bids=bids, adj=bids - net, left=budget - net, adds=t['acq']['acquisitions'], drops=t['acq']['drops'], trades=t['acq']['trades'])
 cur_bids = sorted([b for b in biggest_bids if b['y'] == int(CUR)], key=lambda b: -b['bid'])[:10]
 
 

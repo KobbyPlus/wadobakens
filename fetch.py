@@ -95,6 +95,7 @@ def season(y):
             out['lu'][str(sp)] = L
             out['tx'] += tx
     need = [p[4] for p in out['draft'] if str(p[4]) not in players]
+    need += list({i[1] for x in out['tx'] for i in x[6] if i[1] and i[1] > 0 and str(i[1]) not in players} - set(need))
     if need:
         r = S.get(f'{BASE}{y}/players?view=players_wl', headers={'x-fantasy-filter': json.dumps({'filterIds': {'value': need}})}, timeout=30)
         if r.ok:
