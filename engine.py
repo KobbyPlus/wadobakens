@@ -619,8 +619,17 @@ for m in SO['name']:
 # remaining schedule + live week
 remaining = []
 live = []
+def livebox_for(wk, tid):
+    L = S['lu'].get((wk, tid))
+    if not L: return None
+    starters = [e for e in L['ents'] if e[0] not in (20, 21)]
+    played = [e for e in starters if e[2]]
+    rem = sum((e[3] or 0) for e in starters if not e[2])
+    return dict(p=r2(sum((e[2] or 0) for e in starters)), rem=r2(rem), left=len(starters) - len(played),
+                ents=[[SLOT.get(e[0], '?'), pname(e[1]), ppos(e[1]), PRO.get(players.get(e[1], [0, 0, 0])[2], ''), e[2], e[3]] for e in L['ents']])
 for g in S['sched']:
-    if g['wk'] > S['reg'] or g['wk'] <= weeks_done or g['a'] is None: continue
+    if g['wk'] <= weeks_done or g['a'] is None: continue
+    if g['wk'] > S['reg'] and g['wk'] != S['live']: continue
     hm, am = S['tid2m'][g['h']], S['tid2m'][g['a']]
     item = dict(wk=g['wk'], a=hm, b=am)
     if g['wk'] == S['live']:
@@ -634,7 +643,7 @@ for g in S['sched']:
                         ents=[[SLOT.get(e[0], '?'), pname(e[1]), ppos(e[1]), PRO.get(players.get(e[1], [0, 0, 0])[2], ''), e[2], e[3]] for e in L['ents']])
         item['la'] = livebox(g['h']); item['lb'] = livebox(g['a'])
         live.append(item)
-    remaining.append(item)
+    if g['wk'] <= S['reg']: remaining.append(item)
 # power rankings
 power = []
 for a in SO['table']:
@@ -1005,11 +1014,45 @@ for t in trades:
 feed.sort(key=lambda r: -(r[0] or 0))
 json.dump(feed, open('data/activity.json', 'w'), separators=(',', ':'))
 
+
+# =================== PLAYOFF BRACKETS ===================
+brackets = {}
+for yi, Sx in seasons.items():
+    seeds = {Sx['tid2m'][t]: tm['seed'] for t, tm in Sx['teams'].items() if tm['seed'] and tm['seed'] <= Sx['po']}
+    alive = set(seeds)
+    rounds = []
+    for wk in range(Sx['reg'] + 1, Sx['final'] + 1):
+        gs = [g for g in Sx['sched'] if g['wk'] == wk and g['a'] is not None]
+        if not gs: break
+        rnd = dict(wk=wk, games=[], byes=[])
+        inwk = set()
+        nxt = set(alive)
+        for g in gs:
+            a, b = Sx['tid2m'][g['h']], Sx['tid2m'][g['a']]
+            if a not in alive or b not in alive: continue
+            if seeds.get(b, 99) < seeds.get(a, 99): a, b, ha, hb = b, a, g['a'], g['h']
+            else: ha, hb = g['h'], g['a']
+            done = wk <= Sx['complete']; islive = wk == Sx['live']
+            ap = (g['hp'] if ha == g['h'] else g['ap']); bp = (g['ap'] if ha == g['h'] else g['hp'])
+            game = dict(a=a, b=b, sa=seeds.get(a), sb=seeds.get(b), ap=r2(ap or 0), bp=r2(bp or 0), done=done, live=islive)
+            if islive:
+                game['la'] = livebox_for(wk, ha) if yi == int(CUR) else None; game['lb'] = livebox_for(wk, hb) if yi == int(CUR) else None
+            if done:
+                game['w'] = a if (ap or 0) > (bp or 0) else b
+                nxt.discard(b if game['w'] == a else a)
+            inwk |= {a, b}
+            rnd['games'].append(game)
+        rnd['byes'] = sorted([m for m in alive if m not in inwk], key=lambda m: seeds.get(m, 99))
+        rounds.append(rnd)
+        alive = nxt
+    brackets[yi] = dict(seeds=seeds, rounds=rounds, po=Sx['po'], reg=Sx['reg'], final=Sx['final'], champ=season_out[yi]['champ'],
+                        started=bool(rounds))
+
 # luck by season for every manager
 luck = {y: {a['m']: dict(luck=a['luck'], xw=a['xw'], w=a['w'], l=a['l'], apw=a['apw'], apl=a['apl'],
                          med=[a['medw'], a['medl']], opa=a['opa']) for a in s['table']} for y, s in season_out.items()}
 
-out = dict(whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish='barnabas', buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
+out = dict(brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish='barnabas', buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
                      votes=dict(blocked=blocked, veto=vote['TRADE_VETO'], uphold=vote['TRADE_UPHOLD'], declined=vote['TRADE_DECLINE']),
                      ngames=len(games), ntrades=len(trades)),
            managers={k: dict(name=v['name'], full=v['full'], active=v['active'], color=v['color'], seasons=v['seasons']) for k, v in M.items()},

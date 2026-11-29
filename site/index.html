@@ -202,6 +202,19 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
 .rem .card{border-top:6px solid var(--c)}
 .rem ul{margin:6px 0 0;padding-left:18px;font-size:15px}
 .names{color:var(--mute);font-size:13px}
+.bk{display:grid;grid-template-columns:repeat(4,minmax(230px,1fr));gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 6px}
+.bcol{display:flex;flex-direction:column;justify-content:space-around;gap:14px;scroll-snap-align:start;min-width:0}
+.bcol h3{font-size:19px}
+.mu{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;gap:4px}
+.mu.islive{border-color:#d8302b;box-shadow:0 0 0 2px #d8302b55}
+.mu.champ{background:linear-gradient(150deg,var(--c),color-mix(in srgb,var(--c) 30%,#0a1226));color:#fff;border:0;padding:16px;min-height:120px;align-content:center}
+.mr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:36px}
+.mr .sd{font:italic 800 18px "Barlow Condensed";color:var(--mute);text-align:center}
+.mr .sc{font-size:18px;font-weight:800;white-space:nowrap}
+.mr.won .sc{color:var(--win)}
+.mr.lost{opacity:.5}
+.mr.tbd{color:var(--mute)}
+@media(max-width:760px){.bk{grid-template-columns:repeat(4,minmax(80%,1fr))}}
 .wrapdeck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory}
 .wslide{flex:none;width:100%;min-height:min(70vh,560px);scroll-snap-align:start;background:linear-gradient(160deg,var(--c),color-mix(in srgb,var(--c) 25%,#0a1226));color:#fff;padding:36px 28px;display:flex;flex-direction:column;justify-content:center;gap:10px}
 .wslide small{opacity:.85;font-size:14px}
@@ -240,6 +253,7 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
   <nav class="tabs" id="tabs">
    <a href="#me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>My Team</a>
    <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Live</a>
+   <a href="#playoffs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h5v6h5M3 20h5v-6h5M13 7h4v10h-4M17 12h4"/></svg>Playoffs</a>
    <a href="#league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>League</a>
    <a href="#activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</a>
    <a href="#lab" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-10V3"/></svg>Stats Lab</a>
@@ -280,8 +294,12 @@ function gscore(g,side){const m=g[side],md=C.model[m],box=g[side==='a'?'la':'lb'
  return Math.max(40,md.mu+md.sd*randn())}
 function winProb(g){if(g.la&&g.lb){let w=0;for(let i=0;i<2000;i++)if(gscore(g,'a')>gscore(g,'b'))w++;return w/2000}
  const a=C.model[g.a],b=C.model[g.b];const z=(a.mu-b.mu)/Math.sqrt(a.sd**2+b.sd**2);return 1/(1+Math.exp(-1.702*z))}
+function bracketKnown(){const B=D.brackets[CUR],k={};if(!B||!B.started)return k;B.rounds.forEach(r=>r.games.forEach(g=>{k[g.a+'|'+g.b]=g.w?{w:g.w}:(g.la&&g.lb)?{g:{a:g.a,b:g.b,la:g.la,lb:g.lb}}:{}}));return k}
+function play(a,b,K){const k=K[a+'|'+b]||K[b+'|'+a];if(k&&k.w)return k.w;if(k&&k.g){const sa=gscore(k.g,'a'),sb=gscore(k.g,'b');return sa>=sb?k.g.a:k.g.b}
+ const A=C.model[a],B=C.model[b];return (A.mu+A.sd*randn())>=(B.mu+B.sd*randn())?a:b}
+function bracketRun(s,K){const w45=play(s[3],s[4],K),w36=play(s[2],s[5],K),w27=play(s[1],s[6],K),f1=play(s[0],w45,K),f2=play(w27,w36,K);return {semi:[s[0],w45,w36,w27],fin:[f1,f2],ch:play(f1,f2,K)}}
 function runMC(N=12000){
- const T=stand(),ix={};T.forEach((t,i)=>ix[t.m]=i);const n=T.length,G=REM();
+ const T=stand(),ix={};T.forEach((t,i)=>ix[t.m]=i);const n=T.length,G=REM();const K=bracketKnown(),BK=D.brackets[CUR];const fixed=BK&&BK.started?Object.entries(BK.seeds).sort((a,b)=>a[1]-b[1]).map(x=>x[0]):null;const semi=new Float64Array(n),fin=new Float64Array(n),ttl=new Float64Array(n);
  const seeds=T.map(()=>new Float64Array(n)),cond=T.map(()=>({wn:0,wp:0,ln:0,lp:0}));
  const W=new Float64Array(n),P=new Float64Array(n),ord=[...Array(n).keys()];
  for(let s=0;s<N;s++){
@@ -292,9 +310,10 @@ function runMC(N=12000){
    const a=ix[g.a],b=ix[g.b];if(sa>sb)W[a]++;else W[b]++;P[a]+=sa;P[b]+=sb;
    if(g.wk===C.live){liveRes[a]=sa>sb;liveRes[b]=sb>sa}});
   ord.sort((x,y)=>W[y]-W[x]||P[y]-P[x]);
+  const s7=fixed||ord.slice(0,C.po).map(i=>T[i].m);if(s7.length===7){const r=bracketRun(s7,K);r.semi.forEach(m=>semi[ix[m]]++);r.fin.forEach(m=>fin[ix[m]]++);ttl[ix[r.ch]]++}
   ord.forEach((ti,k)=>{seeds[ti][k]++;if(ti in liveRes){const c=cond[ti];if(liveRes[ti]){c.wn++;if(k<C.po)c.wp++}else{c.ln++;if(k<C.po)c.lp++}}});
  }
- const out={};T.forEach((t,i)=>{const sd=[...seeds[i]].map(x=>x/N);out[t.m]={seeds:sd,po:sd.slice(0,C.po).reduce((a,b)=>a+b,0),one:sd[0],ifw:cond[i].wn?cond[i].wp/cond[i].wn:null,ifl:cond[i].ln?cond[i].lp/cond[i].ln:null}});
+ const out={};T.forEach((t,i)=>{const sd=[...seeds[i]].map(x=>x/N);out[t.m]={semi:semi[i]/N,fin:fin[i]/N,title:ttl[i]/N,seeds:sd,po:sd.slice(0,C.po).reduce((a,b)=>a+b,0),one:sd[0],ifw:cond[i].wn?cond[i].wp/cond[i].wn:null,ifl:cond[i].ln?cond[i].lp/cond[i].ln:null}});
  return out}
 function brute(){
  const T=stand(),n=T.length,ix={};T.forEach((t,i)=>ix[t.m]=i);const G=REM(),PO=C.po;
@@ -702,6 +721,38 @@ function vActivity(){if(!ACT)return '<div class="wrap band"><p class="tiny">Load
  ${items.length>AF.n?`<div class="row" style="margin:16px 0"><button class="btn ghost" id="afmore">Show more</button></div>`:''}</div>`}
 function openMore(){$('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><h2>More</h2></div><div class="sbody"><div class="mgrs">${[['lab','Stats Lab','Luck, report cards, What-If, never-been-done stats'],['trades','Trades & draft','Trade Machine, autopsies, draft room'],['vault','The Vault','Champions, records, rivalries, Wrapped, players'],['rules','Constitution','The league\'s governing charter']].map(([h,t,d])=>`<a class="mcard" href="#${h}" style="--c:#183d8d;text-decoration:none;min-height:110px"><b>${t}</b><small>${d}</small></a>`).join('')}</div></div>`;$('#sheet').classList.add('open')}
 
+
+/* ---------- playoffs ---------- */
+function muRow(m,seed,score,state,extra){return `<div class="mr ${state}" style="--c:${col(m)}"><span class="sd">${seed||''}</span>${chip(m,extra||'')}<span class="num sc">${score!=null?esc(score):''}</span></div>`}
+function muTBD(label){return `<div class="mr tbd"><span class="sd"></span><span class="tiny">${esc(label)}</span><span></span></div>`}
+function vPlayoffs(){const yrs=Object.keys(D.brackets).filter(y=>D.brackets[y].started||+y===CUR).reverse();const y=S.pSeason&&D.brackets[S.pSeason]?S.pSeason:CUR,B=D.brackets[y],cur=+y===CUR;
+ const seg=`<div class="seg">${yrs.map(x=>`<button data-season="${x}" data-key="pSeason" aria-pressed="${+x===+y}">${x}${+x===CUR&&!D.brackets[x].started?' (projected)':''}</button>`).join('')}</div>`;
+ let s7,rounds,projected=false;
+ if(B.started){s7=Object.entries(B.seeds).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);rounds=B.rounds}
+ else{projected=true;s7=stand().sort((a,b)=>(b.w+b.t/2)-(a.w+a.t/2)||b.pf-a.pf).slice(0,C.po).map(t=>t.m);rounds=[]}
+ const rec_=m=>{const a=(D.seasons[y].table||[]).find(x=>x.m===m);return a?rec(a):''};
+ const sd=m=>s7.indexOf(m)+1;
+ const game=(g,wk)=>{const p=g.live&&g.la&&g.lb?winProb({a:g.a,b:g.b,la:g.la,lb:g.lb}):null;
+  const st=m=>g.w?(g.w===m?'won':'lost'):'';
+  const sc=(m,v,box)=>g.done||g.live?f2(box?box.p:v):(cur&&S.mc[m]?pc(S.mc[m].title)+' title':'');
+  return `<div class="mu ${g.live?'islive':''}">${g.live?'<span class="pill y" style="position:absolute;top:-10px;right:10px">Live</span>':''}${muRow(g.a,g.sa||sd(g.a),sc(g.a,g.ap,g.la),st(g.a),rec_(g.a))}${muRow(g.b,g.sb||sd(g.b),sc(g.b,g.bp,g.lb),st(g.b),rec_(g.b))}${p!=null?`<div class="wp" style="margin-top:6px"><i style="width:${p*100}%;background:${col(g.a)}"></i><i style="width:${(1-p)*100}%;background:${col(g.b)}"></i></div><div class="tiny">${esc(nm(g.a))} ${wc(p)} · ${esc(nm(g.b))} ${wc(1-p)}</div>`:''}</div>`};
+ const R=[0,1,2].map(i=>rounds[i]);
+ const ORD={1:0,4:1,5:1,2:2,7:2,3:3,6:3},key=g=>ORD[Math.min(g.sa||sd(g.a),g.sb||sd(g.b))]??9;
+ const r1=R[0]?R[0].byes.map(m=>`<div class="mu bye">${muRow(m,sd(m),'Bye','',rec_(m))}</div>`).join('')+R[0].games.slice().sort((x,y)=>key(x)-key(y)).map(g=>game(g)).join(''):
+  `<div class="mu bye">${muRow(s7[0],1,'Bye','',rec_(s7[0]))}</div>`+[[3,4],[1,6],[2,5]].map(([i,j])=>game({a:s7[i],b:s7[j],sa:i+1,sb:j+1})).join('');
+ const r2=R[1]?R[1].games.slice().sort((x,y)=>Math.min(x.sa,x.sb)-Math.min(y.sa,y.sb)).map(g=>game(g)).join(''):`<div class="mu">${muRow(s7[0],1,cur&&S.mc[s7[0]]?pc(S.mc[s7[0]].title)+' title':'','',rec_(s7[0]))}${muTBD('Winner of 4 vs 5')}</div><div class="mu">${muTBD('Winner of 2 vs 7')}${muTBD('Winner of 3 vs 6')}</div>`;
+ const r3=R[2]?R[2].games.map(g=>game(g)).join(''):`<div class="mu">${muTBD('Top half winner')}${muTBD('Bottom half winner')}</div>`;
+ const ch=B.champ?`<div class="mu champ" style="--c:${col(B.champ)}"><div class="tiny" style="color:#fff">Champion</div><b class="num" style="font-size:30px">${esc(nm(B.champ))}</b><div class="tiny" style="color:#fff">${esc(tname(y,B.champ))}</div></div>`:
+  (cur?`<div class="mu"><div class="tiny">Title favorite</div>${(()=>{const f=Object.entries(S.mc).sort((a,b)=>b[1].title-a[1].title)[0];return `${chip(f[0])}<p class="num" style="font-size:28px;font-weight:800;margin:6px 0 0">${pc(f[1].title)}</p>`})()}</div>`:'');
+ const W=wk=>`Week ${wk}`;
+ const bracket=`<div class="bk"><div class="bcol"><h3>Round 1 <span class="tiny">${W(B.reg+1)}</span></h3>${r1}</div><div class="bcol"><h3>Semifinals <span class="tiny">${W(B.reg+2)}</span></h3>${r2}</div><div class="bcol"><h3>Championship <span class="tiny">${W(B.reg+3)}</span></h3>${r3}</div><div class="bcol"><h3>${B.champ?'Champion':'The title'}</h3>${ch}</div></div>`;
+ const oddsTbl=cur?`<div class="scroll"><table><thead><tr><th>Team</th><th class="n">Record</th><th class="n hide-s">Playoffs</th><th class="n hide-s">Bye</th><th class="n">Semis</th><th class="n">Final</th><th class="n">Title</th></tr></thead><tbody>${stand().sort((a,b)=>S.mc[b.m].title-S.mc[a.m].title||S.mc[b.m].po-S.mc[a.m].po).map(t=>{const o=S.mc[t.m];return `<tr class="${t.m===S.me?'mine':''}"><td>${chip(t.m,tname(CUR,t.m))}</td><td class="n">${rec(t)}</td><td class="n hide-s">${odds(t.m,o.po)}</td><td class="n hide-s">${pc(o.one)}</td><td class="n">${pc(o.semi)}</td><td class="n">${pc(o.fin)}</td><td class="n num" style="font-weight:800;font-size:18px">${pc(o.title)}</td></tr>`}).join('')}</tbody></table></div><p class="tiny">From 12,000 simulations of the rest of the regular season and the playoffs. Playoff games are simulated from each team's recent scoring. Picks you make in the Playoff Machine carry over here.</p>`:'';
+ const ret=`<div class="wrap" style="padding-top:20px"><h1>Playoffs</h1><p class="sub">${C.po} teams, weeks ${B.reg+1}–${B.final}. The #1 seed gets a bye. ${projected?`If the season ended today, this is the bracket. It updates every time scores do.`:B.champ?`${esc(nm(B.champ))} won it all.`:'Live scores update every 20 minutes on game days.'}</p>${seg}
+ ${sec('bracket',projected?'Projected bracket':`${y} bracket`,projected?`Current seeds after week ${C.week}, with each team's title chances.`:'',bracket)}
+ ${cur?sec('odds','Championship odds','Who is actually built to win it.',oddsTbl):''}
+ ${projected?sec('format','How it works','Constitution 6.1 and 6.2.',`<ul><li>Round 1 (week ${B.reg+1}): 2 vs 7, 3 vs 6, 4 vs 5. The #1 seed rests.</li><li>Semifinals (week ${B.reg+2}): 1 vs the 4/5 winner, and the 2/7 winner vs the 3/6 winner. If the league ratifies 6.1.1, the #1 seed instead plays the lowest seed left.</li><li>Championship: week ${B.final}. Week 18 is never used.</li><li>Ties in record go to points for, then head to head.</li></ul>`):''}</div>`;
+ return ret}
+
 /* ---------- manager card ---------- */
 function openCard(m){const c=D.careers[m],g=mg(m);if(!c)return;
  const riv=Object.entries(D.h2h[m]||{}).filter(([o])=>mg(o).active).sort((a,b)=>(b[1].w+b[1].l)-(a[1].w+a[1].l));
@@ -754,7 +805,7 @@ function ticker(){const items=C.livegames.map(g=>`<span>${esc(nm(g.a))} <b>${f1(
  $('#ticker').innerHTML=items.join('')+items.join('')}
 
 /* ---------- router ---------- */
-const VIEWS={me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
+const VIEWS={playoffs:vPlayoffs,me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
 function render(){let h=(location.hash||(S.me?'#me':'#live')).slice(1);let mm=null;if(h.startsWith('m-')){mm=h.slice(2);h='vault'}if(!VIEWS[h])h=S.me?'me':'live';
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules'].includes(h));
  if(h==='activity'&&!ACT)loadActivity().then(()=>{if((location.hash||'').slice(1)==='activity')rerender()});if(h==='rules'&&!CONST)fetch('constitution.json').then(r=>r.json()).then(c=>{CONST=c;rerender()}).catch(()=>{});
