@@ -1,0 +1,53 @@
+name: Update league data
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    # Times are UTC. Every 20 min during Sunday games (1 PM to midnight ET)
+    - cron: "*/20 17-23 * * 0"
+    - cron: "*/20 0-5 * * 1"
+    # Monday and Thursday night games
+    - cron: "*/20 0-5 * * 2"
+    - cron: "*/20 0-5 * * 5"
+    # Every morning for waivers and transactions
+    - cron: "15 11 * * *"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Pull ESPN data
+        env:
+          ESPN_S2: ${{ secrets.ESPN_S2 }}
+          SWID: ${{ secrets.SWID }}
+        run: python fetch.py
+      - name: Crunch stats
+        run: |
+          python engine.py data/raw.json "$(TZ=America/New_York date '+%a %b %-d, %-I:%M %p ET')"
+          cp data/site.json site/data.json
+          cp data/players.json site/players.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}

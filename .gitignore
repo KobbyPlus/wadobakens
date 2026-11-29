@@ -1,0 +1,5 @@
+private/
+supabase/schema.sql
+in/
+data/*.gz
+__pycache__/

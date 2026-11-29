@@ -1,0 +1,121 @@
+"""Pull the Wadobakens league from ESPN's fantasy API into data/raw.json.
+
+Past seasons are cached in data/raw.json and only re-pulled when missing.
+The current season is re-pulled every run.
+Private leagues need ESPN_S2 and SWID (GitHub Actions secrets).
+"""
+import json, os, sys, time
+from concurrent.futures import ThreadPoolExecutor
+import requests
+
+LEAGUE = os.environ.get('LEAGUE_ID', '13367691')
+BASE = 'https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/'
+OUT = 'data/raw.json'
+S = requests.Session()
+S.headers['User-Agent'] = 'Mozilla/5.0 WadobakensHQ'
+if os.environ.get('ESPN_S2') and os.environ.get('SWID'):
+    S.cookies.set('espn_s2', os.environ['ESPN_S2'], domain='.espn.com')
+    S.cookies.set('SWID', os.environ['SWID'], domain='.espn.com')
+
+
+def get(year, query, headers=None, tries=4):
+    url = f'{BASE}{year}/segments/0/leagues/{LEAGUE}?{query}'
+    for i in range(tries):
+        try:
+            r = S.get(url, headers=headers or {}, timeout=30)
+            if r.ok:
+                return r.json()
+            if r.status_code in (401, 403):
+                sys.exit(f'ESPN refused access ({r.status_code}). Check the ESPN_S2 and SWID secrets.')
+        except requests.RequestException:
+            pass
+        time.sleep(1.5 * (i + 1))
+    return None
+
+
+r2 = lambda x: round(x * 100) / 100
+
+
+def season(y):
+    base = get(y, 'view=mSettings&view=mStatus&view=mTeam&view=mMatchup&view=mDraftDetail')
+    S_ = base['settings']['scheduleSettings']; st = base['status']
+    players = {}
+    out = dict(year=y, name=base['settings']['name'],
+               settings=dict(reg=S_['matchupPeriodCount'], po=S_['playoffTeamCount'], mp=S_['matchupPeriods'],
+                             tie=S_.get('playoffSeedingRule'), slots=base['settings']['rosterSettings']['lineupSlotCounts'],
+                             final=st['finalScoringPeriod'], cur=st['currentMatchupPeriod'], curSP=base.get('scoringPeriodId'),
+                             latestSP=st['latestScoringPeriod'], complete=not st['isActive'],
+                             scoring=base['settings'].get('scoringSettings', {}).get('scoringType'),
+                             budget=base['settings'].get('acquisitionSettings', {}).get('acquisitionBudget'),
+                             divisions=S_.get('divisions')),
+               members=[dict(id=m['id'], dn=m.get('displayName'), fn=m.get('firstName', ''), ln=m.get('lastName', '')) for m in base.get('members', [])],
+               teams=[dict(id=t['id'], name=(t.get('name') or f"{t.get('location', '')} {t.get('nickname', '')}").strip(), abbrev=t.get('abbrev'),
+                           owners=t.get('owners', []), logo=t.get('logo'), seed=t.get('playoffSeed'), rank=t.get('rankCalculatedFinal'),
+                           div=t.get('divisionId'), w=t['record']['overall']['wins'], l=t['record']['overall']['losses'],
+                           t=t['record']['overall']['ties'], pf=t['record']['overall']['pointsFor'], pa=t['record']['overall']['pointsAgainst'],
+                           acq=t.get('transactionCounter')) for t in base['teams']],
+               sched=[[m['matchupPeriodId'], m['home']['teamId'], (m.get('away') or {}).get('teamId'), m['home'].get('totalPoints', 0),
+                       (m.get('away') or {}).get('totalPoints'), m.get('winner'), m.get('playoffTierType')] for m in base['schedule']],
+               draft=[[p['overallPickNumber'], p['roundId'], p['roundPickNumber'], p['teamId'], p['playerId'], 1 if p.get('keeper') else 0, p.get('bidAmount', 0)]
+                      for p in (base.get('draftDetail') or {}).get('picks', [])],
+               lu={}, tx=[], players=players)
+    complete = out['settings']['complete']
+    last_sp = out['settings']['final'] if complete else min(st['latestScoringPeriod'], out['settings']['final'])
+    mp_of = {sp: int(k) for k, v in S_['matchupPeriods'].items() for sp in v}
+
+    def do_sp(sp):
+        b = get(y, f'view=mMatchupScore&view=mBoxscore&scoringPeriodId={sp}')
+        L = {}
+        if b:
+            for m in [x for x in b['schedule'] if x['matchupPeriodId'] == mp_of.get(sp)]:
+                for side in ('home', 'away'):
+                    s = m.get(side)
+                    if not s or not s.get('rosterForCurrentScoringPeriod'): continue
+                    rows = []
+                    for e in s['rosterForCurrentScoringPeriod']['entries']:
+                        p = e['playerPoolEntry']['player']
+                        players[str(p['id'])] = [p.get('fullName'), p.get('defaultPositionId'), p.get('proTeamId')]
+                        stats = p.get('stats') or []
+                        act = next((z for z in stats if z.get('scoringPeriodId') == sp and z.get('statSourceId') == 0), None)
+                        pr = next((z for z in stats if z.get('scoringPeriodId') == sp and z.get('statSourceId') == 1), None)
+                        inj = p.get('injuryStatus')
+                        rows.append([e['lineupSlotId'], p['id'], r2(act['appliedTotal']) if act else None, r2(pr['appliedTotal']) if pr else None,
+                                     inj if inj and inj != 'ACTIVE' else 0])
+                    L[str(s['teamId'])] = rows
+        t = get(y, f'view=mTransactions2&scoringPeriodId={sp}')
+        tx = []
+        for x in (t or {}).get('transactions', []):
+            if x.get('status') != 'EXECUTED' or x.get('type') in ('ROSTER', 'DRAFT', 'FUTURE_ROSTER'): continue
+            tx.append([x['id'][:8], x['type'], x.get('scoringPeriodId'), x.get('teamId'), x.get('proposedDate'), x.get('bidAmount', 0),
+                       [[i['type'], i.get('playerId'), i.get('fromTeamId'), i.get('toTeamId')] for i in x.get('items', []) if i['type'] != 'LINEUP']])
+        return sp, L, tx
+
+    with ThreadPoolExecutor(4) as ex:
+        for sp, L, tx in ex.map(do_sp, range(1, last_sp + 1)):
+            out['lu'][str(sp)] = L
+            out['tx'] += tx
+    need = [p[4] for p in out['draft'] if str(p[4]) not in players]
+    if need:
+        r = S.get(f'{BASE}{y}/players?view=players_wl', headers={'x-fantasy-filter': json.dumps({'filterIds': {'value': need}})}, timeout=30)
+        if r.ok:
+            for p in r.json(): players[str(p['id'])] = [p.get('fullName'), p.get('defaultPositionId'), p.get('proTeamId')]
+    return out
+
+
+def main():
+    raw = json.load(open(OUT)) if os.path.exists(OUT) else {}
+    probe = get(time.gmtime().tm_year if time.gmtime().tm_mon >= 8 else time.gmtime().tm_year - 1, 'view=mStatus&view=mSettings')
+    cur = probe['seasonId']
+    years = sorted(set([int(y) for y in raw] + [int(y) for y in probe['status'].get('previousSeasons', [])] + [cur]))
+    for y in years:
+        if str(y) in raw and y < cur:
+            continue
+        print('pulling', y, flush=True)
+        raw[str(y)] = season(y)
+    os.makedirs('data', exist_ok=True)
+    json.dump(raw, open(OUT, 'w'), separators=(',', ':'))
+    print('ok', {y: len(raw[y]['lu']) for y in raw})
+
+
+if __name__ == '__main__':
+    main()
