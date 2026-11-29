@@ -42,6 +42,7 @@ jobs:
           python engine.py data/raw.json "$(TZ=America/New_York date '+%a %b %-d, %-I:%M %p ET')"
           cp data/site.json site/data.json
           cp data/players.json site/players.json
+          cp data/activity.json site/activity.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

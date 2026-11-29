@@ -38,7 +38,10 @@ a{color:inherit}
 .logo{width:46px;height:46px;flex:none;object-fit:contain}
 .brand b{display:block;font:italic 800 26px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
 .brand span{font-size:13px;color:#aebbd8;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
-.tabs{display:flex;gap:2px;margin-left:auto}
+.tabs{display:flex;gap:2px;order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;margin:0 -8px}
+.top .wrap{flex-wrap:wrap;row-gap:4px}
+.mebtn{margin-left:auto}
+.more{display:none}
 .tabs a{white-space:nowrap;display:flex;align-items:center;gap:6px;padding:10px 11px;border-radius:10px;text-decoration:none;font:700 18px/1 "Barlow Condensed",sans-serif;color:#c9d3ea}
 .tabs a svg{width:20px;height:20px}
 .tabs a[aria-current]{background:#ffffff1a;color:#fff;box-shadow:inset 0 -3px 0 var(--flag)}
@@ -212,7 +215,12 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
  .brand span{display:none}
  .mebtn span{display:none}
  .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;background:var(--band);justify-content:space-around;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -1px 0 #0006;z-index:40}
- .tabs a{flex-direction:column;gap:3px;font-size:12px;padding:6px 2px;flex:1;justify-content:center}
+ .tabs a,.tabs .more{flex-direction:column;gap:3px;font-size:12px;padding:6px 2px;flex:1;justify-content:center}
+ .tabs .xtra{display:none}
+ .tabs .more{display:flex;align-items:center;border:0;background:none;color:#c9d3ea;font:700 12px/1 "Barlow Condensed",sans-serif;cursor:pointer;min-height:44px}
+ .tabs .more svg{width:20px;height:20px}
+ .tabs .more.on{color:#fff;box-shadow:inset 0 -3px 0 var(--flag)}
+ .tabs{margin:0;overflow:visible}
  .grid2,.meter,.trade{grid-template-columns:minmax(0,1fr)}
  .rrow{grid-template-columns:24px minmax(0,1fr) 44px minmax(50px,1fr) 44px;gap:6px;padding:6px 4px}
  .tape{grid-template-columns:minmax(0,1fr)}.tape .vs{text-align:center}
@@ -233,9 +241,12 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
    <a href="#me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>My Team</a>
    <a href="#live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14"/></svg>Live</a>
    <a href="#league"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>League</a>
-   <a href="#lab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-10V3"/></svg>Stats Lab</a>
-   <a href="#trades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trades</a>
-   <a href="#vault"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 14v4M8 21h8"/></svg>Vault</a>
+   <a href="#activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Activity</a>
+   <a href="#lab" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-10V3"/></svg>Stats Lab</a>
+   <a href="#trades" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trades</a>
+   <a href="#vault" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 14v4M8 21h8"/></svg>Vault</a>
+   <a href="#rules" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>Constitution</a>
+   <button class="more" id="morebtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
   </nav>
   <button class="mebtn" id="mebtn" aria-label="Choose your team"><i>?</i><span>Pick your team</span></button>
  </div>
@@ -554,7 +565,7 @@ function vOffice(){const F=D.faab.spent,wkA=C.live+1,wkB=C.live+2,b=wkA<=C.reg?l
  const bk=(L,wk)=>`<div class="card"><div class="row"><h3>Week ${wk} lines</h3><span class="sp"></span><button class="btn ghost" data-copy="book" data-wk="${wk}">Copy for group chat</button></div><table><tbody>${L.map(l=>`<tr><td>${chip(l.a)}</td><td class="n num" style="font-size:20px;font-weight:800">${fmtO(l.oa)}</td><td class="n tiny">$20 wins $${Math.round(towin(l.oa,20))}</td></tr><tr class="cutrow" style="--flag:var(--line)"><td>${chip(l.b)}</td><td class="n num" style="font-size:20px;font-weight:800">${fmtO(l.ob)}</td><td class="n tiny">$20 wins $${Math.round(towin(l.ob,20))}</td></tr>`).join('')}</tbody></table></div>`;
  return `${sec('commish','Commissioner\'s Desk',`${esc(nm(D.meta.commish))} runs the league. Here's his toolkit.`,`${LV.admin?'<div class="row" style="margin-bottom:12px"><button class="btn y" id="openadmin">Open the Commissioner panel</button></div>':''}<div class="grid3"><div class="card"><h3>The pot</h3><p class="num" style="font-size:44px;font-weight:800;margin:0">$${((LV.settings.payouts||{}).buyin||D.meta.buyin)*SO.table.length}</p><p class="tiny">$${(LV.settings.payouts||{}).buyin||D.meta.buyin} buy-in × ${SO.table.length} managers.</p><p><b>Champion:</b> ${esc((LV.settings.payouts||{}).champion||'$550 and a custom championship ring')}<br><b>Runner-up:</b> ${esc((LV.settings.payouts||{}).runnerup||'Entry fee back')}</p></div><div class="card"><h3>Last-place punishment</h3>${(()=>{const sp=LV.spins[0];return sp?`<p>${esc(nm(sp.manager_id))} spun: ${sp.picks.map(esc).join(' · ')}</p>`:`<p>Not set for ${CUR} yet.</p>`})()}<p class="tiny">Worst regular-season record spins three punishments and picks one (constitution 3.6). Currently headed for it: ${esc(nm(lastPlace()))}.</p></div><div class="card"><h3>Trade deadline</h3><p>Friday, 8 PM. That's the deadline to accept a deal, not for it to process.</p><p class="tiny">Rivalry Week: winners get $150 FAAB, losers $50.</p></div></div>`)}
  ${sec('book','Wadobakens Sportsbook','FAAB only, no real money. Lines come from the same model as the playoff odds, with a little juice built in. The commissioner can copy them straight into the group chat.',liveBook()+(live()?'<h3 style="margin:16px 0 8px">Model preview</h3>':'')+`<div class="grid2">${b.length?bk(b,wkA):''}${nx.length?bk(nx,wkB):''}</div>${b.length?'':'<p>No regular-season games left to set lines on. Playoff lines come with the playoff bracket.</p>'}<p class="tiny" style="margin-top:10px">Week ${C.live} is already being played, so its lines are closed.</p>`)}
- ${sec('rules','The Constitution','The 2026 Wadobaken Fantasy Football League Constitution, in full.',rulebook())}${sec('faab',`FAAB, ${CUR}`,'Everyone starts with $1,000 (constitution 2.2). Left = $1,000 minus what ESPN shows as spent, so commissioner credits already in ESPN are counted.',`<div class="scroll"><table><thead><tr><th>Manager</th><th class="n">Left</th><th class="n">Spent</th>${live()?'<th class="n">Owed (not yet in ESPN)</th>':''}<th class="n">Pickups</th><th class="n">Drops</th></tr></thead><tbody>${Object.entries(F).sort((a,b)=>faabLeft(b[0])-faabLeft(a[0])).map(([m,v])=>`<tr class="${m===S.me?'mine':''}"><td>${chip(m)}</td><td class="n num" style="font-weight:800">$${faabLeft(m)}</td>${live()?`<td class="n">${(()=>{const o=LV.ledger.filter(x=>x.manager_id===m&&!x.applied).reduce((s,x)=>s+x.amount,0);return o?(o>0?'+':'')+'$'+o:'—'})()}</td>`:''}<td class="n">${v.spent<0?`<span class="good">+$${-v.spent} added</span>`:'$'+v.spent}</td><td class="n">${v.adds}</td><td class="n">${v.drops}</td></tr>`).join('')}</tbody></table></div><h3 style="margin-top:16px">Biggest bids this season</h3><ol>${D.faab.bids.map(x=>`<li>$${x.bid}: ${esc(x.p)} (${esc(nm(x.m))}, week ${x.wk})</li>`).join('')}</ol>`)}`}
+ ${sec('rules-link','The Constitution','The league\'s governing charter lives on its own page.','<a class="btn ghost" href="#rules" style="text-decoration:none;display:inline-flex;align-items:center">Read the constitution</a>')}${sec('faab',`FAAB, ${CUR}`,'Everyone starts with $1,000 (constitution 2.2). Left = $1,000 minus what ESPN shows as spent, so commissioner credits already in ESPN are counted.',`<div class="scroll"><table><thead><tr><th>Manager</th><th class="n">Left</th><th class="n">Spent</th>${live()?'<th class="n">Owed (not yet in ESPN)</th>':''}<th class="n">Pickups</th><th class="n">Drops</th></tr></thead><tbody>${Object.entries(F).sort((a,b)=>faabLeft(b[0])-faabLeft(a[0])).map(([m,v])=>`<tr class="${m===S.me?'mine':''}"><td>${chip(m)}</td><td class="n num" style="font-weight:800">$${faabLeft(m)}</td>${live()?`<td class="n">${(()=>{const o=LV.ledger.filter(x=>x.manager_id===m&&!x.applied).reduce((s,x)=>s+x.amount,0);return o?(o>0?'+':'')+'$'+o:'—'})()}</td>`:''}<td class="n">${v.spent<0?`<span class="good">+$${-v.spent} added</span>`:'$'+v.spent}</td><td class="n">${v.adds}</td><td class="n">${v.drops}</td></tr>`).join('')}</tbody></table></div><h3 style="margin-top:16px">Biggest bids this season</h3><ol>${D.faab.bids.map(x=>`<li>$${x.bid}: ${esc(x.p)} (${esc(nm(x.m))}, week ${x.wk})</li>`).join('')}</ol>`)}`}
 
 
 /* ---------- live league (accounts, commissioner, sportsbook, votes) ---------- */
@@ -647,6 +658,50 @@ async function castVote(t){const topic=t.dataset.vote,choice=t.dataset.choice;co
 function propsBlock(){if(!live()||!LV.props.length)return '';return sec('props','Weekly Props','Make your calls. Picks lock when the commissioner sets the answer.',`<div class="grid3">${LV.props.slice(0,6).map(p=>`<div class="card"><h3>${esc(p.question)}</h3>${p.answer?`<p class="pill y">Answer: ${esc(p.answer)}</p><p class="tiny">Got it right: ${LV.votes.filter(v=>v.topic==='prop:'+p.id&&v.choice===p.answer).map(v=>esc(nm(v.manager_id))).join(', ')||'nobody'}</p>`:voteBar('prop:'+p.id,p.options)}</div>`).join('')}</div>`)}
 function propBoard(){const pts={};LV.props.filter(p=>p.answer).forEach(p=>LV.votes.filter(v=>v.topic==='prop:'+p.id&&v.choice===p.answer).forEach(v=>pts[v.manager_id]=(pts[v.manager_id]||0)+1));return Object.entries(pts).sort((a,b)=>b[1]-a[1])}
 
+
+/* ---------- constitution page ---------- */
+function vRules(){if(!CONST)return '<div class="wrap band"><p class="tiny">Loading the constitution…</p></div>';
+ const secs=CONST.sections.filter(x=>x.sec);
+ return `<div class="wrap" style="padding-top:20px;max-width:900px"><div class="row"><img src="logo-560.png" alt="Wadobakens crest" style="width:96px"><div><h1>The Constitution</h1><p class="sub">${esc(CONST.title)}. Ratified by league vote, governed by the commissioner.</p></div></div>
+ <nav class="seg" style="position:sticky;top:96px;background:var(--bg);padding:8px 0;z-index:5;overflow-x:auto;flex-wrap:nowrap">${secs.map(x=>`<a class="pill" href="#rules" data-jump="art-${esc(x.id)}" style="flex:none;white-space:nowrap;text-decoration:none;min-height:36px;display:inline-flex;align-items:center">${esc(x.id)}. ${esc(x.title)}</a>`).join('')}</nav>
+ ${CONST.sections.map(x=>x.sec?`<h2 id="art-${esc(x.id)}" style="margin-top:28px;padding-top:12px;border-top:6px solid transparent;border-image:repeating-linear-gradient(90deg,#d8302b 0 22px,#fff 22px 44px) 6">Section ${esc(x.id)}: ${esc(x.title)}</h2>${x.body.map(p=>`<p style="font-size:17px">${esc(p)}</p>`).join('')}`:`<h3 style="margin-top:20px"><span class="tiny" style="font:700 15px 'Barlow Condensed';color:var(--flagInk)">${esc(x.id)}</span> ${esc(x.title)}</h3>${x.body.map(p=>`<p style="font-size:17px;max-width:68ch">${esc(p)}</p>`).join('')}`).join('')}
+ <p class="tiny" style="margin:30px 0">Wadobaken Fantasy Football League · Est. 2018</p></div>`}
+
+/* ---------- activity ---------- */
+let ACT=null;
+async function loadActivity(){if(!ACT){try{ACT=await (await fetch('activity.json')).json()}catch(e){ACT=[]}}return ACT}
+const AF={type:'all',m:'all',y:null,n:60};
+function actItems(){const y=AF.y||CUR,out=[];
+ (ACT||[]).forEach(r=>{if(AF.y!=='all'&&r[1]!==+y)return;out.push({ts:r[0],y:r[1],wk:r[2],k:r[3],m:r[4],add:r[5],drop:r[6],bid:r[7],b:r[8]})});
+ if(live()){LV.ledger.forEach(x=>out.push({ts:Date.parse(x.created_at),y:CUR,k:x.reason.startsWith('Sportsbook')?'S':'C',m:x.manager_id,amt:x.amount,why:x.reason,applied:x.applied}));
+  LV.bets.forEach(b=>{const l=LV.lines.find(l=>l.id===b.line_id);if(l)out.push({ts:Date.parse(b.created_at),y:CUR,k:'B',m:b.manager_id,l,b})});
+  LV.ann.forEach(a=>out.push({ts:Date.parse(a.created_at),y:CUR,k:'A',m:a.author,body:a.body}))}
+ const T={all:null,trades:['T'],waivers:['W'],fa:['F'],commish:['C','A'],book:['S','B']}[AF.type];
+ return out.filter(x=>(!T||T.includes(x.k))&&(AF.m==='all'||x.m===AF.m||x.b===AF.m)).sort((a,b)=>(b.ts||0)-(a.ts||0))}
+const pl=p=>`<b>${esc(p[0])}</b> <span class="tiny">${esc(p[1])}${p[2]?' · '+esc(p[2]):''}</span>`;
+function actRow(x){const lab={W:['Waiver claim','#183d8d'],F:['Free agent','#55607a'],T:['Trade','#d8302b'],C:['Commissioner','#b22b27'],A:['Announcement','#b22b27'],S:['Sportsbook','#7a3fd0'],B:['Bet placed','#7a3fd0']}[x.k];
+ let body='';
+ if(x.k==='W'||x.k==='F')body=`${x.add.length?`<div><span class="good" style="font-weight:800">+</span> ${x.add.map(pl).join(', ')}</div>`:''}${x.drop.length?`<div><span class="bad" style="font-weight:800">−</span> ${x.drop.map(pl).join(', ')}</div>`:''}`;
+ if(x.k==='T')body=`<div class="trade" style="margin-top:6px"><div class="side">${chip(x.m)}<div class="tiny">received</div>${x.add.map(pl).join('<br>')}</div><div class="side">${chip(x.b)}<div class="tiny">received</div>${x.drop.map(pl).join('<br>')}</div></div>`;
+ if(x.k==='C'||x.k==='S')body=`<div>${x.amt>=0?'Gave':'Took'} <b class="${x.amt>=0?'good':'bad'}">${x.amt>=0?'+':'−'}$${Math.abs(x.amt)} FAAB</b> ${x.amt>=0?'to':'from'} ${esc(nm(x.m))}. <span class="tiny">${esc(x.why)}${x.applied?' · applied in ESPN':' · not in ESPN yet'}</span></div>`;
+ if(x.k==='B')body=`<div>$${x.b.stake} on <b>${esc(nm(x.l[x.b.side]))}</b> (${fmtO(x.b.side==='a'?x.l.odds_a:x.l.odds_b)}) in week ${x.l.week}, ${esc(nm(x.l.a))} vs ${esc(nm(x.l.b))}.${x.b.status!=='open'?` <span class="${x.b.payout>0?'good':'bad'}">${x.b.status==='won'?'Won':'Lost'} ${x.b.payout>0?'+':''}$${x.b.payout}</span>`:''}</div>`;
+ if(x.k==='A')body=`<div style="white-space:pre-wrap">${esc(x.body)}</div>`;
+ const t=x.ts?new Date(x.ts):null;
+ return `<div class="card" style="display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;border-left:6px solid ${lab[1]}"><div>${x.k==='T'?'':chip(x.m)}</div><div><span class="pill" style="background:${lab[1]};color:#fff">${lab[0]}</span>${x.bid?` <span class="pill y">$${x.bid} FAAB</span>`:''}${body}</div><div class="tiny" style="text-align:right;white-space:nowrap">${t?t.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''}${x.wk?`<br>Week ${x.wk}`:''}</div></div>`}
+function vActivity(){if(!ACT)return '<div class="wrap band"><p class="tiny">Loading league activity…</p></div>';
+ const items=actItems(),shown=items.slice(0,AF.n);const groups=[];let cur=null;
+ shown.forEach(x=>{const d=x.ts?new Date(x.ts).toLocaleDateString([],{weekday:'long',month:'short',day:'numeric',year:AF.y==='all'?'numeric':undefined}):'Undated';if(!cur||cur.d!==d){cur={d,xs:[]};groups.push(cur)}cur.xs.push(x)});
+ const yr=(AF.y||CUR),seasonRows=(ACT||[]).filter(r=>r[1]===+yr);
+ const bids=seasonRows.filter(r=>r[3]==='W'),spent=bids.reduce((s,r)=>s+r[7],0),cnt={};seasonRows.forEach(r=>cnt[r[4]]=(cnt[r[4]]||0)+1);const busiest=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0];
+ const tys=[['all','Everything'],['trades','Trades'],['waivers','Waiver claims'],['fa','Free agents'],['commish','Commissioner'],['book','Sportsbook']];
+ return `<div class="wrap" style="padding-top:20px"><h1>Activity</h1><p class="sub">Every add, drop, waiver claim, trade${live()?', commissioner FAAB move and sportsbook bet':''}, newest first.</p>
+ ${AF.y!=='all'?`<div class="stats" style="margin:14px 0"><div class="stat"><span class="num">${seasonRows.length}</span><small>moves in ${yr}</small></div><div class="stat"><span class="num">$${spent.toLocaleString()}</span><small>FAAB bid on claims</small></div><div class="stat"><span class="num">${seasonRows.filter(r=>r[3]==='T').length}</span><small>trades</small></div>${busiest?`<div class="stat"><span class="num">${esc(nm(busiest[0]))}</span><small>most active, ${busiest[1]} moves</small></div>`:''}</div>`:''}
+ <div class="seg">${tys.map(([k,v])=>`<button data-af="${k}" aria-pressed="${AF.type===k}">${v}</button>`).join('')}</div>
+ <div class="row" style="margin-bottom:14px"><select id="afm"><option value="all">All managers</option>${Object.keys(D.managers).map(m=>`<option value="${m}" ${AF.m===m?'selected':''}>${esc(nm(m))}${mg(m).active?'':' (former)'}</option>`).join('')}</select><select id="afy">${[...Object.keys(D.seasons)].reverse().map(y=>`<option value="${y}" ${String(AF.y||CUR)===y?'selected':''}>${y}</option>`).join('')}<option value="all" ${AF.y==='all'?'selected':''}>All seasons</option></select><span class="tiny">${items.length} item${items.length===1?'':'s'}</span></div>
+ ${groups.map(g=>`<h3 style="margin:18px 0 8px">${esc(g.d)}</h3><div style="display:grid;gap:8px">${g.xs.map(actRow).join('')}</div>`).join('')||'<p>Nothing matches those filters.</p>'}
+ ${items.length>AF.n?`<div class="row" style="margin:16px 0"><button class="btn ghost" id="afmore">Show more</button></div>`:''}</div>`}
+function openMore(){$('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><h2>More</h2></div><div class="sbody"><div class="mgrs">${[['lab','Stats Lab','Luck, report cards, What-If, never-been-done stats'],['trades','Trades & draft','Trade Machine, autopsies, draft room'],['vault','The Vault','Champions, records, rivalries, Wrapped, players'],['rules','Constitution','The league\'s governing charter']].map(([h,t,d])=>`<a class="mcard" href="#${h}" style="--c:#183d8d;text-decoration:none;min-height:110px"><b>${t}</b><small>${d}</small></a>`).join('')}</div></div>`;$('#sheet').classList.add('open')}
+
 /* ---------- manager card ---------- */
 function openCard(m){const c=D.careers[m],g=mg(m);if(!c)return;
  const riv=Object.entries(D.h2h[m]||{}).filter(([o])=>mg(o).active).sort((a,b)=>(b[1].w+b[1].l)-(a[1].w+a[1].l));
@@ -695,13 +750,14 @@ async function ask(q){const out=$('#ans');out.style.display='block';out.textCont
 function ticker(){const items=C.livegames.map(g=>`<span>${esc(nm(g.a))} <b>${f1(g.la?.p||0)}</b> – <b>${f1(g.lb?.p||0)}</b> ${esc(nm(g.b))}</span>`);
  const r=D.records.find(r=>r.title==='Highest team score').rows[0];items.push(`<span>League record: <b>${esc(r.v)}</b> by ${esc(nm(r.m))}, ${r.y} week ${r.wk}</span>`);
  const L=C.ledger[C.ledger.length-1];if(L)items.push(`<span>Week ${L.wk} high score: <b>${f2(L.hi.p)}</b> ${esc(nm(L.hi.m))}</span>`);
- watch().forEach(([k,t])=>items.push(`<span><b>${esc(k)}</b> ${esc(t)}</span>`));Object.entries(S.paths).filter(([m,p])=>p.clinched).forEach(([m])=>items.push(`<span><b>${esc(nm(m))}</b> has clinched a playoff spot</span>`));
+ (ACT||[]).slice(0,4).forEach(r=>items.push(`<span><b>${r[3]==='T'?'Trade':r[3]==='W'?'Claim':'Move'}</b> ${esc(nm(r[4]))} ${r[5].length?'adds '+esc(r[5][0][0]):''}${r[6].length?(r[5].length?', drops ':'drops ')+esc(r[6][0][0]):''}${r[7]?` ($${r[7]})`:''}</span>`));watch().forEach(([k,t])=>items.push(`<span><b>${esc(k)}</b> ${esc(t)}</span>`));Object.entries(S.paths).filter(([m,p])=>p.clinched).forEach(([m])=>items.push(`<span><b>${esc(nm(m))}</b> has clinched a playoff spot</span>`));
  $('#ticker').innerHTML=items.join('')+items.join('')}
 
 /* ---------- router ---------- */
-const VIEWS={me:vMe,live:vLive,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
+const VIEWS={me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
 function render(){let h=(location.hash||(S.me?'#me':'#live')).slice(1);let mm=null;if(h.startsWith('m-')){mm=h.slice(2);h='vault'}if(!VIEWS[h])h=S.me?'me':'live';
- document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));
+ document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules'].includes(h));
+ if(h==='activity'&&!ACT)loadActivity().then(()=>{if((location.hash||'').slice(1)==='activity')rerender()});if(h==='rules'&&!CONST)fetch('constitution.json').then(r=>r.json()).then(c=>{CONST=c;rerender()}).catch(()=>{});
  $('#view').innerHTML=VIEWS[h]();if(h==='vault')loadPlayers().then(()=>{const l=$('#plist');if(l)l.innerHTML=playerResults($('#pq')?.value||'')});document.querySelectorAll('.share').forEach(b=>b.style.display=downloads?'':'none');if(mm&&D.careers[mm])openCard(mm)}
 function rerender(){const y=scrollY;render();scrollTo(0,y)}
 
@@ -717,6 +773,10 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,[data-f
  if(t.dataset.sort){S.sort=t.dataset.sort;rerender();return}
  if(t.dataset.cat){S.recCat=t.dataset.cat;rerender();return}
  if(t.id==='askbtn'){openAsk();return}
+ if(t.id==='morebtn'){openMore();return}
+ if(t.dataset.af){AF.type=t.dataset.af;AF.n=60;rerender();return}
+ if(t.id==='afmore'){AF.n+=80;rerender();return}
+ if(t.dataset.jump){e.preventDefault();document.getElementById(t.dataset.jump)?.scrollIntoView({behavior:'smooth'});return}
  if(t.id==='mebtn'||t.id==='pickme'){if(live())openAccount();else openPicker();return}
  if(t.id==='signout'){SB.auth.signOut().then(()=>{LV.claim=null;LV.admin=false;closeSheet();sbLoad()});return}
  if(t.id==='openadmin'){openAdmin();return}
@@ -740,6 +800,8 @@ document.addEventListener('click',e=>{const t=e.target.closest('button,a,[data-f
 document.addEventListener('submit',e=>{if(e.target.id==='authf'){e.preventDefault();doAuth(e.submitter&&e.submitter.dataset.mode||'in');return}if(e.target.id==='claimf'){e.preventDefault();doClaim();return}if(e.target.id==='askf'){e.preventDefault();const q=$('#q').value.trim();if(q)ask(q)}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='focus'){S.focus=t.value;store.set('focus',S.focus);rerender()}
+ else if(t.id==='afm'){AF.m=t.value;AF.n=60;rerender()}
+ else if(t.id==='afy'){AF.y=t.value==='all'?'all':+t.value;AF.n=60;rerender()}
  else if(t.id==='rivA'||t.id==='rivB'){S[t.id]=t.value;rerender()}
  else if(t.id==='tA'||t.id==='tB'){S[t.id]=t.value;if(t.id==='tA')S.give=[];else S.get=[];rerender()}
  else if(t.dataset.ans&&t.value){SB.from('props').update({answer:t.value}).eq('id',+t.dataset.ans).then(()=>sbLoad().then(openAdmin))}
@@ -757,6 +819,7 @@ fetch('data.json').then(r=>r.json()).then(d=>{D=d;CUR=d.meta.cur;SO=d.seasons[CU
  if(S.me&&!SO.table.some(a=>a.m===S.me))S.me=null;
  if(S.me){S.focus=S.me;S.rivA=S.me;S.tA=S.me;if(S.tB===S.me)S.tB=SO.table.find(a=>a.m!==S.me).m;if(S.rivB===S.me)S.rivB=(D.weird.rivals[S.me]||{}).nem?.o||'don'}
  refreshSim();ticker();applyMe();render();
+ loadActivity().then(()=>{ticker();if((location.hash||'').slice(1)==='activity')rerender()});
  fetch('constitution.json').then(r=>r.json()).then(c=>{CONST=c;if((location.hash||'').startsWith('#league'))rerender()}).catch(()=>{});
  sbInit().then(()=>{if(!live()&&!S.me&&!store.get('asked',0))openPicker();else if(live()&&!LV.user&&!store.get('asked',0))openAccount()}).catch(()=>{if(!S.me&&!store.get('asked',0))openPicker()});
  if(window.claude&&window.claude.use){

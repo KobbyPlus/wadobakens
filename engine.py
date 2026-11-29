@@ -979,6 +979,28 @@ rw.sort(key=lambda r: -r['heat'])
 weird['fraud'] = fraud
 weird['rivalry'] = rw
 
+
+# =================== ACTIVITY FEED ===================
+def pinfo(pid):
+    v = players.get(pid)
+    return [pname(pid), ppos(pid), PRO.get(v[2], '') if v else '']
+feed = []
+for y in years:
+    yi = int(y); tid2m = seasons[yi]['tid2m']
+    for x in RAW[y]['tx']:
+        _id, typ, sp, tid, ts, bid, items = x
+        if typ not in ('FREEAGENT', 'WAIVER'): continue
+        m = tid2m.get(tid)
+        if not m: continue
+        adds = [pinfo(i[1]) for i in items if i[0] == 'ADD']
+        drops = [pinfo(i[1]) for i in items if i[0] == 'DROP']
+        if not adds and not drops: continue
+        feed.append([ts, yi, sp, 'W' if typ == 'WAIVER' else 'F', m, adds, drops, bid if typ == 'WAIVER' else 0])
+for t in trades:
+    feed.append([t['ts'], t['y'], t['wk'], 'T', t['a'], [[p['n'], p['pos'], ''] for p in t['ga']], [[p['n'], p['pos'], ''] for p in t['gb']], 0, t['b']])
+feed.sort(key=lambda r: -(r[0] or 0))
+json.dump(feed, open('data/activity.json', 'w'), separators=(',', ':'))
+
 # luck by season for every manager
 luck = {y: {a['m']: dict(luck=a['luck'], xw=a['xw'], w=a['w'], l=a['l'], apw=a['apw'], apl=a['apl'],
                          med=[a['medw'], a['medl']], opa=a['opa']) for a in s['table']} for y, s in season_out.items()}
