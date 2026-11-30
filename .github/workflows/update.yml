@@ -22,6 +22,8 @@ on:
     - cron: "19 22 * * 6"   # Sat 5:19 PM ET (backup)
     - cron: "26 11 * * *"   # every morning 6:26 AM ET (waivers, transactions)
     - cron: "11 16 * * *"   # every day 11:11 AM ET
+    - cron: "47 12-23 * * *" # hourly, 7:47 AM to 6:47 PM ET (adds, drops, trades between games)
+    - cron: "47 0-4 * * 2-6" # hourly, 7:47 PM to 11:47 PM ET on weeknights
 
 permissions:
   contents: write
