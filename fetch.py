@@ -145,6 +145,20 @@ def backfill_names(raw):
                     if r.ok: take(r.json())
                 except requests.RequestException: pass
                 left = [i for i in left if str(i) not in P]
+        POSID = {'QB': 1, 'RB': 2, 'FB': 2, 'WR': 3, 'TE': 4, 'K': 5, 'PK': 5}
+        for i in list(left):
+            for url in (f'https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/athletes/{i}',
+                        f'https://site.web.api.espn.com/apis/common/v3/sports/football/nfl/athletes/{i}'):
+                try:
+                    r = S.get(url, timeout=20)
+                    if not r.ok: continue
+                    j = r.json(); j = j.get('athlete', j)
+                    if j.get('fullName') or j.get('displayName'):
+                        ab = (j.get('position') or {}).get('abbreviation', '')
+                        P[str(i)] = cache['p'][str(i)] = [j.get('fullName') or j['displayName'], POSID.get(ab), 0]
+                        break
+                except (requests.RequestException, ValueError): pass
+        left = [i for i in left if str(i) not in P]
         print(f'{y}: still unknown {len(left)}', flush=True)
         cache['nf'] += [f'{y}:{i}' for i in left]
     json.dump(cache, open(NAMES, 'w'), separators=(',', ':'))
