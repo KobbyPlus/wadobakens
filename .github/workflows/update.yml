@@ -5,50 +5,44 @@ on:
   push:
     branches: [main]
   schedule:
-    # Times are UTC. Every 20 min during Sunday games (1 PM to midnight ET)
-    - cron: "*/20 17-23 * * 0"
-    - cron: "*/20 0-5 * * 1"
-    # Monday and Thursday night games
-    - cron: "*/20 0-5 * * 2"
-    - cron: "*/20 0-5 * * 5"
-    # Every morning for waivers and transactions
-    - cron: "15 11 * * *"
+    # All times UTC (ET + 5). Each run keeps updating every 10 minutes through the game window,
+    # so any one of these firing is enough. Extra entries are backups because GitHub can skip
+    # or delay scheduled runs when it is busy.
+    - cron: "50 17 * * 0"   # Sun 12:50 PM ET
+    - cron: "23 19 * * 0"   # Sun 2:23 PM ET (backup)
+    - cron: "41 21 * * 0"   # Sun 4:41 PM ET (backup)
+    - cron: "17 23 * * 0"   # Sun 6:17 PM ET (backup)
+    - cron: "13 1 * * 1"    # Sun 8:13 PM ET (Sunday night game)
+    - cron: "37 3 * * 1"    # Sun 10:37 PM ET (backup)
+    - cron: "4 1 * * 2"     # Mon 8:04 PM ET (Monday night)
+    - cron: "33 3 * * 2"    # Mon 10:33 PM ET (backup)
+    - cron: "4 1 * * 5"     # Thu 8:04 PM ET (Thursday night)
+    - cron: "33 3 * * 5"    # Thu 10:33 PM ET (backup)
+    - cron: "52 17 * * 6"   # Sat 12:52 PM ET (December Saturday games)
+    - cron: "19 22 * * 6"   # Sat 5:19 PM ET (backup)
+    - cron: "26 11 * * *"   # every morning 6:26 AM ET (waivers, transactions)
+    - cron: "11 16 * * *"   # every day 11:11 AM ET
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 concurrency:
   group: update
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
-  build:
+  update:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install requests
-      - name: Pull ESPN data
+      - name: Pull, crunch and publish (loops during games)
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
-        run: python fetch.py
-      - name: Crunch stats
-        run: |
-          python engine.py data/raw.json "$(TZ=America/New_York date '+%a %b %-d, %-I:%M %p ET')"
-          cp data/site.json site/data.json
-          cp data/players.json site/players.json
-          cp data/activity.json site/activity.json
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-      - id: deployment
-        uses: actions/deploy-pages@v4
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python run.py
