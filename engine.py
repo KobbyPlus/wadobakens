@@ -240,6 +240,42 @@ for y in years:
                 blocked += 1; continue
             trades.append(dict(y=yi, wk=sp, ts=ts, a=tid2m[ta], b=tid2m[tb], ta=ta, tb=tb, ga=pa_, gb=pb_))
             for t_ in (ta, tb): tx_by[yi][tid2m[t_]]['trades'] += 1
+    # ESPN only hands over trade details to the teams involved, so the cookie owner sees
+    # their own trades. Everyone else's trades are rebuilt from the weekly rosters: a player
+    # who goes straight from one roster to another without a waiver or free-agent add was traded.
+    lu = RAW[y]['lu']; sps = sorted(int(k) for k in lu)
+    added = defaultdict(set)
+    for x in RAW[y]['tx']:
+        if x[1] in ('FREEAGENT', 'WAIVER'):
+            for i in x[6]:
+                if i[0] == 'ADD': added[(i[1], i[3])].add(x[2])
+    marks = [x for x in RAW[y]['tx'] if x[1] in ('TRADE_ACCEPT', 'TRADE_UPHOLD')]
+    mine = [t for t in trades if t['y'] == yi]
+    known_p = defaultdict(set)
+    for t in mine:
+        for w in (t['wk'] - 1, t['wk'], t['wk'] + 1): known_p[max(w, 0)] |= set(t['ga']) | set(t['gb'])
+        if t['wk'] <= 1: known_p[0] |= set(t['ga']) | set(t['gb'])
+    own = {sp: {e[1]: int(t) for t, rows in lu[str(sp)].items() for e in rows} for sp in sps}
+    if RAW[y].get('draft'):
+        own[0] = {p[4]: p[3] for p in RAW[y]['draft']}; sps = [0] + sps
+    for a_, b_ in zip(sps, sps[1:]):
+        own_a, own_b = own[a_], own[b_]
+        moves = defaultdict(lambda: defaultdict(list))
+        for p, ta in own_a.items():
+            tb = own_b.get(p)
+            if p in known_p.get(a_, ()) or p in known_p.get(b_, ()): continue
+            if tb and tb != ta and not any(s in added[(p, tb)] for s in range(a_, b_ + 1)):
+                moves[tuple(sorted((ta, tb)))][tb].append(p)
+        for (t1, t2), got in moves.items():
+            if t1 not in tid2m or t2 not in tid2m: continue
+            if len(got) < 2 and (a_ == 0 or not any(x[1] == 'TRADE_ACCEPT' and x[3] in (t1, t2) and a_ <= x[2] <= b_ for x in marks)): continue
+            if any({t['ta'], t['tb']} == {t1, t2} and a_ - 1 <= t['wk'] <= b_ for t in mine): continue
+            near = [x for x in marks if x[2] == b_ and x[1] == 'TRADE_ACCEPT' and x[3] in (t1, t2)] or \
+                   [x for x in marks if x[2] == b_ and x[1] == 'TRADE_ACCEPT'] or [x for x in marks if x[2] == b_] or \
+                   [x for x in marks if x[2] == a_] or [x for x in RAW[y]['tx'] if x[2] == b_ and x[4]]
+            wk_, ts_ = b_, (max(x[4] for x in near) if near else 0)
+            trades.append(dict(y=yi, wk=wk_, ts=ts_, a=tid2m[t1], b=tid2m[t2], ta=t1, tb=t2, ga=got.get(t1, []), gb=got.get(t2, []), inferred=1))
+            for t_ in (t1, t2): tx_by[yi][tid2m[t_]]['trades'] += 1
 vote = Counter()
 for y in years:
     for x in RAW[y]['tx']:
