@@ -103,6 +103,53 @@ def season(y):
     return out
 
 
+NAMES = 'data/names.json'
+
+
+def backfill_names(raw):
+    """Some players (cut, retired, practice squad) don't come back from the batched lookup.
+    Try again in small batches, then fall back to the full player list for that season.
+    Results live in data/names.json so they survive the current season being re-pulled."""
+    cache = json.load(open(NAMES)) if os.path.exists(NAMES) else {'p': {}, 'nf': []}
+    for y, c in raw.items():
+        P = c['players']
+        P.update({k: v for k, v in cache['p'].items() if k not in P})
+        ids = {p[4] for p in c.get('draft', [])} | {i[1] for x in c.get('tx', []) for i in x[6] if i[1]}
+        need = sorted(i for i in ids if i and i > 0 and str(i) not in P and f'{y}:{i}' not in cache['nf'])
+        if not need: continue
+        print(f'{y}: looking up {len(need)} missing player names', flush=True)
+        def take(rows):
+            for p in rows or []:
+                if p.get('id') and p.get('fullName'):
+                    P[str(p['id'])] = cache['p'][str(p['id'])] = [p['fullName'], p.get('defaultPositionId'), p.get('proTeamId')]
+        for k in range(0, len(need), 25):
+            chunk = need[k:k + 25]
+            flt = {'filterIds': {'value': chunk}, 'filterActive': None, 'limit': len(chunk)}
+            try:
+                r = S.get(f'{BASE}{y}/players?scoringPeriodId=0&view=players_wl', headers={'x-fantasy-filter': json.dumps(flt)}, timeout=30)
+                if r.ok: take(r.json())
+            except requests.RequestException: pass
+        left = [i for i in need if str(i) not in P]
+        if left:
+            try:
+                r = S.get(f'{BASE}{y}/players?scoringPeriodId=0&view=players_wl', timeout=60)
+                if r.ok: take(r.json())
+            except requests.RequestException: pass
+        left = [i for i in need if str(i) not in P]
+        if left:
+            for cy in sorted({int(z) for z in raw}, reverse=True):
+                if not left or str(cy) == y: continue
+                try:
+                    flt = {'filterIds': {'value': left}, 'filterActive': None, 'limit': len(left)}
+                    r = S.get(f'{BASE}{cy}/players?scoringPeriodId=0&view=players_wl', headers={'x-fantasy-filter': json.dumps(flt)}, timeout=30)
+                    if r.ok: take(r.json())
+                except requests.RequestException: pass
+                left = [i for i in left if str(i) not in P]
+        print(f'{y}: still unknown {len(left)}', flush=True)
+        cache['nf'] += [f'{y}:{i}' for i in left]
+    json.dump(cache, open(NAMES, 'w'), separators=(',', ':'))
+
+
 def main():
     raw = json.load(open(OUT)) if os.path.exists(OUT) else {}
     probe = get(time.gmtime().tm_year if time.gmtime().tm_mon >= 8 else time.gmtime().tm_year - 1, 'view=mStatus&view=mSettings')
@@ -114,6 +161,7 @@ def main():
         print('pulling', y, flush=True)
         raw[str(y)] = season(y)
     os.makedirs('data', exist_ok=True)
+    backfill_names(raw)
     json.dump(raw, open(OUT, 'w'), separators=(',', ':'))
     print('ok', {y: len(raw[y]['lu']) for y in raw})
 
