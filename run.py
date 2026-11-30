@@ -1,16 +1,17 @@
 """Keep Wadobakens HQ fresh.
 
-Outside game windows: one update, then exit.
-During game windows (ET): update every 10 minutes for up to ~5h45m, publishing each time
-to the gh-pages branch, which GitHub Pages serves.
+Each run keeps updating for about 5h40m, then the workflow starts the next run, so the site
+never depends on GitHub's unreliable cron timing. During game windows (ET) it updates every
+10 minutes; the rest of the time every 20 minutes. Each update publishes to the gh-pages branch.
 """
 import os, shutil, subprocess, sys, time, datetime as dt
 from zoneinfo import ZoneInfo
 
 ET = ZoneInfo('America/New_York')
 START = time.time()
-MAX_SECONDS = 5 * 3600 + 45 * 60
+MAX_SECONDS = int(float(os.environ.get('RUN_MINUTES') or 340) * 60)
 EVERY = 600
+EVERY_QUIET = 1200
 
 
 def in_window(now):
@@ -60,10 +61,11 @@ def main():
         except subprocess.CalledProcessError as e:
             print('update failed:', e, flush=True)
         now = dt.datetime.now(ET)
-        if not in_window(now) or time.time() - START + EVERY > MAX_SECONDS:
-            print('done for now', now, flush=True)
+        wait = EVERY if in_window(now) else EVERY_QUIET
+        if time.time() - START + wait > MAX_SECONDS:
+            print('handing off to the next run', now, flush=True)
             return
-        time.sleep(EVERY)
+        time.sleep(wait)
 
 
 if __name__ == '__main__':

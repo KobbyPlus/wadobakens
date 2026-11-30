@@ -2,12 +2,17 @@ name: Update league data
 
 on:
   workflow_dispatch:
+    inputs:
+      minutes:
+        description: "How long this run keeps updating (blank = about 5h40m)"
+        required: false
+        default: ""
   push:
     branches: [main]
   schedule:
-    # All times UTC (ET + 5). Each run keeps updating every 10 minutes through the game window,
-    # so any one of these firing is enough. Extra entries are backups because GitHub can skip
-    # or delay scheduled runs when it is busy.
+    # All times UTC (ET + 5). Each run updates for ~5h40m and then starts the next one itself
+    # (see the last step), so these schedules are only a safety net that restarts the chain
+    # if it ever stops. GitHub often skips or delays scheduled runs, so there are several.
     - cron: "50 17 * * 0"   # Sun 12:50 PM ET
     - cron: "23 19 * * 0"   # Sun 2:23 PM ET (backup)
     - cron: "41 21 * * 0"   # Sun 4:41 PM ET (backup)
@@ -27,15 +32,18 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
+# One run at a time. A push replaces the running one right away. A scheduled or chained run
+# waits its turn, and GitHub keeps only the newest waiting run, so there is never more than one chain.
 concurrency:
   group: update
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -47,4 +55,15 @@ jobs:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_MINUTES: ${{ github.event.inputs.minutes }}
         run: python run.py
+      - name: Start the next run
+        if: ${{ success() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run update.yml --ref main -R ${{ github.repository }}
+      - name: Start the next run after a short pause (this run failed)
+        if: ${{ failure() }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: sleep 900 && gh workflow run update.yml --ref main -R ${{ github.repository }}
