@@ -26,6 +26,7 @@ OLD_COLORS = ['#7f8ea3', '#9a8f7a', '#8a7fa3', '#7aa392', '#a37f86', '#8fa37a', 
 r2 = lambda x: round(x + 0.0, 2)
 years = sorted(RAW, key=int)
 CUR = years[-1]
+UNOFFICIAL = {2018: dict(title='The Dark Season', note='Year one. Collusion and cheating ran the season, so the league does not count this title as a ring. Every game still counts in the record books, using the points actually scored. ESPN\'s 2018 standings also include manual score adjustments that flipped three results: Prince +8 in week 10, Nkunim +25 in week 11 and +100 in week 12.')}
 
 # ---------- managers ----------
 mgr = {}
@@ -123,11 +124,21 @@ for y in years:
             zeros = [e[1] for e in starters if (e[2] is None or e[2] == 0) and players.get(e[1], [0, 0])[1] not in (16,)]
             lu[(sp, tid)] = dict(act=act, proj=proj, opt=opt, bench=sum((e[2] or 0) for e in bench), worst=worst,
                                  wrong=wrong, zeros=zeros, ents=ents)
-            if sp <= complete_weeks:
+            if sp <= (s.get('finalSP', complete_weeks) if yi < int(CUR) else complete_weeks):
                 for e in starters:
                     if e[2] is not None: pstarts.append((e[2], e[1], yi, sp, tid2m[tid], sp > reg))
                 for e in bench:
                     if e[2] is not None: benchboom.append((e[2], e[1], yi, sp, tid2m[tid]))
+    # Two-week playoff rounds (2018): ESPN scores the matchup period as the sum of its scoring periods.
+    for mp_, sps in s['mp'].items():
+        if len(sps) < 2: continue
+        for tid in tid2m:
+            parts = [lu[(sp, tid)] for sp in sps if (sp, tid) in lu]
+            if not parts: continue
+            ws = [p['worst'] for p in parts if p['worst']]
+            lu[(int(mp_), tid)] = dict(act=sum(p['act'] for p in parts), proj=sum(p['proj'] for p in parts), opt=sum(p['opt'] for p in parts),
+                                       bench=sum(p['bench'] for p in parts), worst=max(ws) if ws else None, wrong=sum(p['wrong'] for p in parts),
+                                       zeros=[z for p in parts for z in p['zeros']], ents=[x for p in parts for x in p['ents']])
     # games
     sched = []
     for mp, h, a, hp, ap, win, tier in S['sched']:
@@ -153,14 +164,20 @@ for y in years:
         if g['a'] is None or g['wk'] > complete_weeks: continue
         wk = g['wk']; ptype = 'R' if wk <= reg else bracket.get((wk, g['h'], g['a']), 'C')
         hm, am = tid2m[g['h']], tid2m[g['a']]
-        games.append(dict(y=yi, wk=wk, t=ptype, a=hm, b=am, ap=r2(g['hp']), bp=r2(g['ap'])))
+        span = len(s['mp'].get(str(wk), [wk])) or 1  # 2018's playoff rounds ran two weeks; stats use the weekly average
+        games.append(dict(y=yi, wk=wk, t=ptype, a=hm, b=am, ap=r2(g['hp']), bp=r2(g['ap']), span=span))
         for me, op, mp_, op_p, tid, otid in ((hm, am, g['hp'], g['ap'], g['h'], g['a']), (am, hm, g['ap'], g['hp'], g['a'], g['h'])):
-            L = lu.get((wk, tid), {}); OL = lu.get((wk, otid), {})
+            L = dict(lu.get((wk, tid), {})); OL = dict(lu.get((wk, otid), {}))
+            if span > 1:
+                mp_, op_p = mp_ / span, op_p / span
+                for X in (L, OL):
+                    for k_ in ('act', 'proj', 'opt', 'bench'):
+                        if k_ in X: X[k_] /= span
             tw.append(dict(y=yi, wk=wk, t=ptype, m=me, o=op, p=r2(mp_), op=r2(op_p),
                            res='W' if mp_ > op_p else 'L' if mp_ < op_p else 'T',
                            opt=r2(L.get('opt', mp_)), oopt=r2(OL.get('opt', op_p)), proj=r2(L.get('proj', 0)),
                            bench=r2(L.get('bench', 0)), worst=L.get('worst'), wrong=L.get('wrong', 0),
-                           zeros=L.get('zeros', []), tid=tid, void=(mp_ == 0 and op_p == 0)))
+                           zeros=L.get('zeros', []), tid=tid, void=(mp_ == 0 and op_p == 0), span=span))
     seasons[yi] = dict(reg=reg, po=po, final=final, complete=complete_weeks, live=live_week, tid2m=tid2m,
                        teams=teams, lu=lu, sched=sched, slots=s['slots'])
 
@@ -337,7 +354,21 @@ for y in years:
     steals = sorted([r for r in rows if r['rd'] >= 5], key=lambda r: -r['val'])[:5]
     busts = sorted([r for r in rows if r['rd'] <= 3], key=lambda r: r['val'])[:5]
     firsts = sorted([r for r in rows if r['rd'] == 1], key=lambda r: r['ov'])
-    drafts[yi] = dict(teams=tg, steals=steals, busts=busts, firsts=firsts, partial=yi == int(CUR))
+    # Board tags compare each pick with others at the same position: where he went vs where he finished.
+    pv = {}
+    for pos in {r['pos'] for r in rows} - {'K', 'D/ST', '?'}:
+        grp = [r for r in rows if r['pos'] == pos]
+        fin = {id(r): i for i, r in enumerate(sorted(grp, key=lambda r: -r['pts']))}
+        cut = 4 if pos in ('QB', 'TE') else 8
+        for i, r in enumerate(sorted(grp, key=lambda r: r['ov'])):
+            d = i - fin[id(r)]
+            pv[id(r)] = 1 if d >= cut else -1 if d <= -cut else 0
+    r1 = sorted([(rp, tid2m.get(tid)) for ov, rd, rp, tid, pid, keeper, bid in picks if rd == 1])
+    board = dict(order=[m for _, m in r1],
+                 picks=[[rd, rp, ov, tid2m.get(tid), r['n'], r['pos'], r['pts'], pv.get(id(r), 0), keeper]
+                        for (ov, rd, rp, tid, pid, keeper, bid), r in zip(picks, rows)])
+    drafts[yi] = dict(teams=tg, steals=steals, busts=busts, firsts=firsts, partial=yi == int(CUR), board=board,
+                      date=(RAW[y]['settings'].get('draftDate')))
 
 # ---------- season tables, awards ----------
 season_out = {}
@@ -383,7 +414,7 @@ for yi, S in seasons.items():
         cp, op_ = (fg['ap'], fg['bp']) if fg['a'] == champ else (fg['bp'], fg['ap'])
         final_game = dict(cp=cp, op=op_, o=fg['b'] if fg['a'] == champ else fg['a'])
     cseed = next((a['seed'] for a in table if a['m'] == champ), None)
-    season_out[yi] = dict(fg=final_game, cseed=cseed, table=table, champ=champ, runner=runner, awards=awards, reg=S['reg'], po=S['po'],
+    season_out[yi] = dict(fg=final_game, cseed=cseed, table=table, champ=champ, runner=runner, awards=awards, reg=S['reg'], po=S['po'], unofficial=UNOFFICIAL.get(yi),
                           final=S['final'], complete=S['complete'], done=done, live=S['live'],
                           name={a['m']: a['name'] for a in table})
 
@@ -394,7 +425,8 @@ for mid, m in M.items():
     reg = [r for r in rows if r['t'] == 'R']; po = [r for r in rows if r['t'] == 'W']
     a = agg(reg)
     ss = [season_out[y] for y in sorted(season_out) if any(x['m'] == mid for x in season_out[y]['table'])]
-    a.update(seasons=len(ss), titles=[y for y in season_out if season_out[y]['champ'] == mid],
+    a.update(seasons=len(ss), titles=[y for y in season_out if season_out[y]['champ'] == mid and y not in UNOFFICIAL],
+             unofficial=[y for y in season_out if season_out[y]['champ'] == mid and y in UNOFFICIAL],
              finals=[y for y in season_out if season_out[y]['runner'] == mid],
              playoffs=sum(1 for s in ss if s['done'] or True for x in s['table'] if x['m'] == mid and x['seed'] and x['seed'] <= s['po'] and s['done']),
              pw=sum(r['res'] == 'W' for r in po), pl=sum(r['res'] == 'L' for r in po),
@@ -415,14 +447,10 @@ for mid, m in M.items():
     careers[mid] = a
 
 
-# ---------- lost seasons (league deleted; champions from league memory) ----------
-LOST = [dict(y=2018, champ='barnabas', title='The Dark Season', note='Year one. Collusion, cheating, and a champion anyway. The records were lost when the original league was deleted.'),
-        dict(y=2019, champ='mark', title='The Lost Season', note='The second season. Scores and standings were lost when the original league was deleted.')]
-for L_ in LOST:
-    if L_['champ'] in careers:
-        careers[L_['champ']]['titles'] = sorted(careers[L_['champ']]['titles'] + [L_['y']])
-        careers[L_['champ']]['lostTitles'] = careers[L_['champ']].get('lostTitles', []) + [L_['y']]
-
+# ---------- seasons with an asterisk ----------
+# 2018 was recovered in full from the original league (1188913), but the league voted it never counts
+# as a ring: collusion and cheating ran the year. Its games still count in records, careers and H2H.
+LOST = []
 # ---------- badges ----------
 act = [mid for mid in careers if M[mid]['active']]
 def top(key, n=1, rev=True, minss=1):
@@ -486,10 +514,10 @@ def tw_label(r): return dict(m=r['m'], o=r['o'], y=r['y'], wk=r['wk'], t=r['t'])
 recs = []
 def add(cat, title, rows, valfn, fmt='{:.2f}', n=5, desc=''):
     recs.append(dict(cat=cat, title=title, desc=desc, rows=[dict(v=fmt.format(valfn(r)), **r_) for r, r_ in rows[:n]]))
-twc = [r for r in tw if not r['void']]
+twc = [r for r in tw if not r['void'] and r.get('span', 1) == 1]  # two-week playoff rounds aren't single games
 add('Scoring', 'Highest team score', [(r, tw_label(r)) for r in sorted(twc, key=lambda r: -r['p'])], lambda r: r['p'])
 add('Scoring', 'Lowest team score', [(r, tw_label(r)) for r in sorted(twc, key=lambda r: r['p'])], lambda r: r['p'])
-gpairs = sorted([g for g in games if g['ap'] + g['bp'] > 0 and g['t'] != 'C'], key=lambda g: -(g['ap'] + g['bp']))
+gpairs = sorted([g for g in games if g['ap'] + g['bp'] > 0 and g['t'] != 'C' and g.get('span', 1) == 1], key=lambda g: -(g['ap'] + g['bp']))
 recs.append(dict(cat='Scoring', title='Highest combined score', desc='', rows=[dict(v=f"{g['ap']+g['bp']:.2f}", m=g['a'], o=g['b'], y=g['y'], wk=g['wk'], t=g['t']) for g in gpairs[:5]]))
 recs.append(dict(cat='Scoring', title='Lowest combined score', desc='', rows=[dict(v=f"{g['ap']+g['bp']:.2f}", m=g['a'], o=g['b'], y=g['y'], wk=g['wk'], t=g['t']) for g in gpairs[::-1][:5]]))
 wins = [r for r in twc if r['res'] == 'W' and r['t'] != 'C']; losses = [r for r in twc if r['res'] == 'L' and r['t'] != 'C']
@@ -532,7 +560,7 @@ pw_ = [r for r in po_rows if r['res'] == 'W']
 grow('Biggest playoff blowout', 'Playoffs', [dict(v=f"{r['p']-r['op']:.2f}", **tw_label(r)) for r in sorted(pw_, key=lambda r: -(r['p'] - r['op']))], 'Margin of victory')
 grow('Closest playoff game', 'Playoffs', [dict(v=f"{r['p']-r['op']:.2f}", **tw_label(r)) for r in sorted(pw_, key=lambda r: r['p'] - r['op'])], 'Margin of victory')
 grow('Most points by an eliminated team', 'Playoffs', [dict(v=f"{r['p']:.2f}", **tw_label(r)) for r in sorted([r for r in po_rows if r['res'] == 'L'], key=lambda r: -r['p'])], 'Lost a playoff game anyway')
-seed_titles = sorted([(so['cseed'] or 0, y, so['champ']) for y, so in season_out.items() if so['champ']], reverse=True)
+seed_titles = sorted([(so['cseed'] or 0, y, so['champ']) for y, so in season_out.items() if so['champ'] and y not in UNOFFICIAL], reverse=True)
 grow('Lowest seed to win it all', 'Playoffs', [dict(v=f"#{sd}", m=m, y=y) for sd, y, m in seed_titles])
 for pos in ['QB', 'RB', 'WR', 'TE', 'K', 'D/ST']:
     best = sorted([x for x in pstarts if ppos(x[1]) == pos], key=lambda x: -x[0])
@@ -561,7 +589,7 @@ def cgrow(title, key, fmt=str, desc='', minss=1, rev=True):
     pool.sort(key=lambda x: key(x[1]), reverse=rev)
     grow(title, 'Careers', [dict(v=fmt(key(c)), m=m) for m, c in pool], desc)
 cgrow('Most wins', lambda c: c['w'], desc='Regular season, 2020 on')
-cgrow('Most titles', lambda c: len(c['titles']), desc='Includes 2018 and 2019')
+cgrow('Most titles', lambda c: len(c['titles']), desc='Official titles. The 2018 Dark Season title does not count')
 cgrow('Most playoff appearances', lambda c: c['playoffs'])
 cgrow('Most playoff wins', lambda c: c['pw'])
 cgrow('Best win percentage', lambda c: c['w'] / max(1, c['w'] + c['l'] + c['t']), lambda v: f"{v*100:.1f}%", 'Minimum 3 seasons', 3)
@@ -887,7 +915,7 @@ prev = set(); ever = set()
 for y in years:
     yi = int(y); now = set(seasons[yi]['tid2m'].values())
     timeline.append(dict(y=yi, name=RAW[y]['name'].strip().title() if RAW[y]['name'].isupper() else RAW[y]['name'].strip(),
-                         champ=season_out[yi]['champ'], new=sorted(now - ever), back=sorted((now & ever) - prev),
+                         champ=season_out[yi]['champ'], unofficial=UNOFFICIAL.get(yi), new=sorted(now - ever), back=sorted((now & ever) - prev),
                          gone=sorted(prev - now) if prev else []))
     ever |= now; prev = now
 remember = []
