@@ -26,6 +26,16 @@ OLD_COLORS = ['#7f8ea3', '#9a8f7a', '#8a7fa3', '#7aa392', '#a37f86', '#8fa37a', 
 r2 = lambda x: round(x + 0.0, 2)
 years = sorted(RAW, key=int)
 CUR = years[-1]
+# Mid-season handoffs: (season, team id) -> [(first week, manager)]. Each week counts for whoever ran the team.
+# 2022: Edem left on Oct 27, 2022 after making his last week 8 moves; Prince ran the team from week 9 on.
+SPLITS = {(2022, 8): [(0, 'edem'), (9, 'prince')]}
+def own(yi, tid, wk, t2m):
+    sp = SPLITS.get((yi, tid))
+    if not sp: return t2m.get(tid)
+    m = sp[0][1]
+    for w, mm in sp:
+        if (wk or 0) >= w: m = mm
+    return m
 UNOFFICIAL = {2018: dict(title='The Dark Season', note='Year one. Collusion and cheating ran the season, so the league does not count this title as a ring. Every game still counts in the record books, using the points actually scored. ESPN\'s 2018 standings also include manual score adjustments that flipped three results: Prince +8 in week 10, Nkunim +25 in week 11 and +100 in week 12.')}
 
 # ---------- managers ----------
@@ -64,6 +74,9 @@ for o, m in sorted(mgr.items(), key=lambda kv: (kv[0] not in cur_owners, kv[1]['
     else: oi += 1
 for o, c in CANON.items(): MID[o] = MID[c]
 M = {m['id']: m for m in mgr.values()}
+for (yi_, _t), parts in SPLITS.items():
+    for _, mm in parts:
+        if mm in M and yi_ not in M[mm]['seasons']: M[mm]['seasons'] = sorted(M[mm]['seasons'] + [yi_])
 
 # ---------- per season processing ----------
 players = {}
@@ -126,9 +139,9 @@ for y in years:
                                  wrong=wrong, zeros=zeros, ents=ents)
             if sp <= (s.get('finalSP', complete_weeks) if yi < int(CUR) else complete_weeks):
                 for e in starters:
-                    if e[2] is not None: pstarts.append((e[2], e[1], yi, sp, tid2m[tid], sp > reg))
+                    if e[2] is not None: pstarts.append((e[2], e[1], yi, sp, own(yi, tid, sp, tid2m), sp > reg))
                 for e in bench:
-                    if e[2] is not None: benchboom.append((e[2], e[1], yi, sp, tid2m[tid]))
+                    if e[2] is not None: benchboom.append((e[2], e[1], yi, sp, own(yi, tid, sp, tid2m)))
     # Two-week playoff rounds (2018): ESPN scores the matchup period as the sum of its scoring periods.
     for mp_, sps in s['mp'].items():
         if len(sps) < 2: continue
@@ -163,7 +176,7 @@ for y in years:
     for g in sched:
         if g['a'] is None or g['wk'] > complete_weeks: continue
         wk = g['wk']; ptype = 'R' if wk <= reg else bracket.get((wk, g['h'], g['a']), 'C')
-        hm, am = tid2m[g['h']], tid2m[g['a']]
+        hm, am = own(yi, g['h'], wk, tid2m), own(yi, g['a'], wk, tid2m)
         span = len(s['mp'].get(str(wk), [wk])) or 1  # 2018's playoff rounds ran two weeks; stats use the weekly average
         games.append(dict(y=yi, wk=wk, t=ptype, a=hm, b=am, ap=r2(g['hp']), bp=r2(g['ap']), span=span))
         for me, op, mp_, op_p, tid, otid in ((hm, am, g['hp'], g['ap'], g['h'], g['a']), (am, hm, g['ap'], g['hp'], g['a'], g['h'])):
@@ -230,7 +243,7 @@ for y in years:
     yi = int(y); tid2m = seasons[yi]['tid2m']; seen = set()
     for x in RAW[y]['tx']:
         _id, typ, sp, tid, ts, bid, items = x
-        m = tid2m.get(tid)
+        m = own(yi, tid, sp, tid2m)
         if typ in ('FREEAGENT', 'WAIVER'):
             adds = [i for i in items if i[0] == 'ADD']
             if not m: continue
@@ -255,8 +268,8 @@ for y in years:
                 if any(str(i[3]) in RAW[y]['lu'].get(str(w), {}) for w in range(sp + 1, sp + 4)): moved.append(mv)
             if moved and sum(moved) / len(moved) < 0.5:
                 blocked += 1; continue
-            trades.append(dict(y=yi, wk=sp, ts=ts, a=tid2m[ta], b=tid2m[tb], ta=ta, tb=tb, ga=pa_, gb=pb_))
-            for t_ in (ta, tb): tx_by[yi][tid2m[t_]]['trades'] += 1
+            trades.append(dict(y=yi, wk=sp, ts=ts, a=own(yi, ta, sp, tid2m), b=own(yi, tb, sp, tid2m), ta=ta, tb=tb, ga=pa_, gb=pb_))
+            for t_ in (ta, tb): tx_by[yi][own(yi, t_, sp, tid2m)]['trades'] += 1
     # ESPN only hands over trade details to the teams involved, so the cookie owner sees
     # their own trades. Everyone else's trades are rebuilt from the weekly rosters: a player
     # who goes straight from one roster to another without a waiver or free-agent add was traded.
@@ -272,11 +285,11 @@ for y in years:
     for t in mine:
         for w in (t['wk'] - 1, t['wk'], t['wk'] + 1): known_p[max(w, 0)] |= set(t['ga']) | set(t['gb'])
         if t['wk'] <= 1: known_p[0] |= set(t['ga']) | set(t['gb'])
-    own = {sp: {e[1]: int(t) for t, rows in lu[str(sp)].items() for e in rows} for sp in sps}
+    roster_at = {sp: {e[1]: int(t) for t, rows in lu[str(sp)].items() for e in rows} for sp in sps}
     if RAW[y].get('draft'):
-        own[0] = {p[4]: p[3] for p in RAW[y]['draft']}; sps = [0] + sps
+        roster_at[0] = {p[4]: p[3] for p in RAW[y]['draft']}; sps = [0] + sps
     for a_, b_ in zip(sps, sps[1:]):
-        own_a, own_b = own[a_], own[b_]
+        own_a, own_b = roster_at[a_], roster_at[b_]
         moves = defaultdict(lambda: defaultdict(list))
         for p, ta in own_a.items():
             tb = own_b.get(p)
@@ -291,8 +304,8 @@ for y in years:
                    [x for x in marks if x[2] == b_ and x[1] == 'TRADE_ACCEPT'] or [x for x in marks if x[2] == b_] or \
                    [x for x in marks if x[2] == a_] or [x for x in RAW[y]['tx'] if x[2] == b_ and x[4]]
             wk_, ts_ = b_, (max(x[4] for x in near) if near else 0)
-            trades.append(dict(y=yi, wk=wk_, ts=ts_, a=tid2m[t1], b=tid2m[t2], ta=t1, tb=t2, ga=got.get(t1, []), gb=got.get(t2, []), inferred=1))
-            for t_ in (t1, t2): tx_by[yi][tid2m[t_]]['trades'] += 1
+            trades.append(dict(y=yi, wk=wk_, ts=ts_, a=own(yi, t1, wk_, tid2m), b=own(yi, t2, wk_, tid2m), ta=t1, tb=t2, ga=got.get(t1, []), gb=got.get(t2, []), inferred=1))
+            for t_ in (t1, t2): tx_by[yi][own(yi, t_, wk_, tid2m)]['trades'] += 1
 vote = Counter()
 for y in years:
     for x in RAW[y]['tx']:
@@ -322,7 +335,7 @@ pickup_pts = defaultdict(float)
 for yi, S in seasons.items():
     for (sp, tid), L in S['lu'].items():
         if sp > S['complete']: continue
-        m = S['tid2m'][tid]
+        m = own(yi, tid, sp, S['tid2m'])
         pk = pickups.get((yi, m), set())
         for e in L['ents']:
             if e[0] not in (20, 21) and e[1] in pk: pickup_pts[(yi, m)] += e[2] or 0
@@ -340,7 +353,7 @@ for y in years:
     if not picks: continue
     rows = []
     for ov, rd, rp, tid, pid, keeper, bid in picks:
-        rows.append(dict(ov=ov, rd=rd, m=tid2m.get(tid), n=pname(pid), pos=ppos(pid), pts=r2(season_pts.get((yi, pid), 0))))
+        rows.append(dict(ov=ov, rd=rd, m=own(yi, tid, 0, tid2m), n=pname(pid), pos=ppos(pid), pts=r2(season_pts.get((yi, pid), 0))))
     # value vs slot: rank of pts among all picks vs pick number
     order = sorted(rows, key=lambda r: -r['pts'])
     for i, r in enumerate(order): r['vr'] = i + 1
@@ -363,9 +376,9 @@ for y in years:
         for i, r in enumerate(sorted(grp, key=lambda r: r['ov'])):
             d = i - fin[id(r)]
             pv[id(r)] = 1 if d >= cut else -1 if d <= -cut else 0
-    r1 = sorted([(rp, tid2m.get(tid)) for ov, rd, rp, tid, pid, keeper, bid in picks if rd == 1])
+    r1 = sorted([(rp, own(yi, tid, 0, tid2m)) for ov, rd, rp, tid, pid, keeper, bid in picks if rd == 1])
     board = dict(order=[m for _, m in r1],
-                 picks=[[rd, rp, ov, tid2m.get(tid), r['n'], r['pos'], r['pts'], pv.get(id(r), 0), keeper]
+                 picks=[[rd, rp, ov, own(yi, tid, 0, tid2m), r['n'], r['pos'], r['pts'], pv.get(id(r), 0), keeper]
                         for (ov, rd, rp, tid, pid, keeper, bid), r in zip(picks, rows)])
     drafts[yi] = dict(teams=tg, steals=steals, busts=busts, firsts=firsts, partial=yi == int(CUR), board=board,
                       date=(RAW[y]['settings'].get('draftDate')))
@@ -377,7 +390,7 @@ for yi, S in seasons.items():
     table = []
     for tid, t in S['teams'].items():
         m = S['tid2m'][tid]
-        mine = [r for r in rows if r['m'] == m]
+        mine = [r for r in rows if r['tid'] == tid]
         reg = [r for r in mine if r['t'] == 'R']
         a = agg(reg)
         po = [r for r in mine if r['t'] == 'W']
@@ -386,6 +399,9 @@ for yi, S in seasons.items():
                  adds=tx_by[yi][m]['adds'], faab=tx_by[yi][m]['faab'], maxbid=tx_by[yi][m]['maxbid'],
                  trades=tx_by[yi][m]['trades'], wiz=r2(pickup_pts[(yi, m)]),
                  hi=max((r['p'] for r in reg), default=0), lo=min((r['p'] for r in reg), default=0))
+        if (yi, tid) in SPLITS:
+            sp_ = SPLITS[(yi, tid)]
+            a['split'] = [dict(m=mm, a=max(w, 1), b=(sp_[i + 1][0] - 1 if i + 1 < len(sp_) else None)) for i, (w, mm) in enumerate(sp_)]
         table.append(a)
     table.sort(key=lambda a: (a['seed'] or 99))
     done = S['complete'] >= S['final']
@@ -424,7 +440,7 @@ for mid, m in M.items():
     rows = [r for r in tw if r['m'] == mid]
     reg = [r for r in rows if r['t'] == 'R']; po = [r for r in rows if r['t'] == 'W']
     a = agg(reg)
-    ss = [season_out[y] for y in sorted(season_out) if any(x['m'] == mid for x in season_out[y]['table'])]
+    ss = [season_out[y] for y in sorted(season_out) if any(x['m'] == mid or any(s_['m'] == mid for s_ in x.get('split', [])) for x in season_out[y]['table'])]
     a.update(seasons=len(ss), titles=[y for y in season_out if season_out[y]['champ'] == mid and y not in UNOFFICIAL],
              unofficial=[y for y in season_out if season_out[y]['champ'] == mid and y in UNOFFICIAL],
              finals=[y for y in season_out if season_out[y]['runner'] == mid],
@@ -447,6 +463,11 @@ for mid, m in M.items():
     careers[mid] = a
 
 
+for (yi_, _t), parts in SPLITS.items():
+    for i, (w, mm) in enumerate(parts):
+        if mm in careers:
+            careers[mm].setdefault('partial', []).append(dict(y=yi_, a=max(w, 1), b=parts[i + 1][0] - 1 if i + 1 < len(parts) else None,
+                                                              other=[p for _, p in parts if p != mm]))
 # ---------- seasons with an asterisk ----------
 # 2018 was recovered in full from the original league (1188913), but the league voted it never counts
 # as a ring: collusion and cheating ran the year. Its games still count in records, careers and H2H.
@@ -625,7 +646,7 @@ for y in years:
     yi = int(y)
     if yi not in drafts or drafts[yi]['partial']: continue
     tid2m = seasons[yi]['tid2m']
-    rows = [dict(ov=p[0], rd=p[1], m=tid2m.get(p[3]), n=pname(p[4]), pts=season_pts.get((yi, p[4]), 0), y=yi) for p in RAW[y]['draft']]
+    rows = [dict(ov=p[0], rd=p[1], m=own(yi, p[3], 0, tid2m), n=pname(p[4]), pts=season_pts.get((yi, p[4]), 0), y=yi) for p in RAW[y]['draft']]
     order = sorted(rows, key=lambda r: -r['pts'])
     for i, r in enumerate(order): r['val'] = r['ov'] - (i + 1)
     dpicks += rows
@@ -868,8 +889,8 @@ for y in years:
         _id, typ, sp, tid, ts, bid, items = x
         if typ in ('FREEAGENT', 'WAIVER'):
             for i in items:
-                if i[0] == 'DROP' and i[2] in tid2m: leaves.append((yi, sp, i[1], tid2m[i[2]], 'dropped'))
-                if i[0] == 'ADD' and i[3] in tid2m: pickups_ev.append((yi, sp, i[1], tid2m[i[3]], bid if typ == 'WAIVER' else 0, i[3]))
+                if i[0] == 'DROP' and i[2] in tid2m: leaves.append((yi, sp, i[1], own(yi, i[2], sp, tid2m), 'dropped'))
+                if i[0] == 'ADD' and i[3] in tid2m: pickups_ev.append((yi, sp, i[1], own(yi, i[3], sp, tid2m), bid if typ == 'WAIVER' else 0, i[3]))
 for tr in trades:
     pass
 gotaway = []; revenge = []
@@ -995,7 +1016,7 @@ for x in pstarts:
 for y in years:
     yi = int(y); tid2m = seasons[yi]['tid2m']
     for p in RAW[y]['draft']:
-        pent(p[4])['dr'].append([yi, p[1], p[0], tid2m.get(p[3])])
+        pent(p[4])['dr'].append([yi, p[1], p[0], own(yi, p[3], 0, tid2m)])
 for yi, sp, pid, frm, how in leaves:
     if pid in P: P[pid]['drop'].append([yi, sp, frm])
 players_out = {str(k): dict(v, tot=r2(v['tot'])) for k, v in P.items() if v['gs'] or v['dr']}
@@ -1067,7 +1088,7 @@ for y in years:
     for x in RAW[y]['tx']:
         _id, typ, sp, tid, ts, bid, items = x
         if typ not in ('FREEAGENT', 'WAIVER'): continue
-        m = tid2m.get(tid)
+        m = own(yi, tid, sp, tid2m)
         if not m: continue
         adds = [pinfo(i[1]) for i in items if i[0] == 'ADD']
         drops = [pinfo(i[1]) for i in items if i[0] == 'DROP']
