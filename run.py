@@ -6,6 +6,7 @@ never depends on GitHub's unreliable cron timing. During game windows (ET) it up
 """
 import os, shutil, subprocess, sys, time, datetime as dt
 from zoneinfo import ZoneInfo
+import push
 
 ET = ZoneInfo('America/New_York')
 START = time.time()
@@ -60,12 +61,25 @@ def main():
             update_once()
         except subprocess.CalledProcessError as e:
             print('update failed:', e, flush=True)
+        safe(push.from_site_data)
         now = dt.datetime.now(ET)
         wait = EVERY if in_window(now) else EVERY_QUIET
         if time.time() - START + wait > MAX_SECONDS:
+            safe(push.tick)
             print('handing off to the next run', now, flush=True)
             return
-        time.sleep(wait)
+        # Check for notifications to send about once a minute while waiting for the next update.
+        until = time.time() + wait
+        while time.time() < until:
+            safe(push.tick)
+            time.sleep(max(1, min(60, until - time.time())))
+
+
+def safe(fn):
+    try:
+        fn()
+    except Exception as e:
+        print('push step failed:', e, flush=True)
 
 
 if __name__ == '__main__':

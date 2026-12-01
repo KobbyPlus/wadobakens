@@ -625,9 +625,31 @@ function openAccount(){const u=LV.user;
  $('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><div class="row"><img src="logo-160.png" alt="" style="width:64px"><div><h2>${u?(LV.claim?nm(LV.claim):'Claim your team'):'Sign in'}</h2><p>${u?esc(u.email):'One account per manager. Your team, your bets, your votes.'}</p></div></div></div><div class="sbody">
  ${!u?`<form id="authf" class="cust"><label>Email<input id="ae" type="email" autocomplete="email" required style="width:100%;min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)"></label><label>Password<input id="ap" type="password" autocomplete="current-password" minlength="6" required style="width:100%;min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)"></label><div class="row"><button class="btn y" type="submit" data-mode="in">Sign in</button><button class="btn ghost" type="submit" data-mode="up">Create account</button></div><p class="tiny" id="amsg"></p></form>`:
  !LV.claim?`<form id="claimf" class="cust"><p>Pick your team and enter the code the league sent you.</p><select id="cm">${SO.table.map(a=>`<option value="${a.m}" ${a.m===S.me?'selected':''} ${LV.profiles.some(p=>p.manager_id===a.m)?'disabled':''}>${esc(nm(a.m))}${LV.profiles.some(p=>p.manager_id===a.m)?' (claimed)':''}</option>`).join('')}</select><input id="cc" placeholder="Team code" autocapitalize="characters" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)"><button class="btn y" type="submit">Claim my team</button><p class="tiny" id="cmsg"></p></form>`:
- `<p>Signed in as <b>${esc(nm(LV.claim))}</b>${LV.role?` <span class="cbadge">${LV.role==='commissioner'?'Commissioner':'Admin'}</span>`:''}.</p>${LV.admin?'<button class="btn y" id="openadmin">Open the Commissioner panel</button>':''}`}
+ `<p>Signed in as <b>${esc(nm(LV.claim))}</b>${LV.role?` <span class="cbadge">${LV.role==='commissioner'?'Commissioner':'Admin'}</span>`:''}.</p>${LV.admin?'<button class="btn y" id="openadmin">Open the Commissioner panel</button>':''}<div class="card" id="notifbox" style="margin-top:14px"><h3>Notifications</h3><p class="tiny">Checking this phone…</p></div>`}
  ${u?'<button class="btn ghost" id="signout">Sign out</button>':''}</div>`;
- $('#sheet').classList.add('open')}
+ $('#sheet').classList.add('open');if(u&&LV.claim)fillNotif()}
+const VAPID='BDK9xVA30uuM_l0PTyUDHPgdc8uxj-MJlZHHmzOxAOF2qc4yjUbi5P8lOiapHhVTJpM5a0bK3usLCEgZAcusvw8';
+const NTOP=[['ann','Commissioner announcements'],['book','Sportsbook lines posted'],['faab','FAAB added to or taken from you'],['trades','Trades around the league'],['final','Your result when each week goes final']];
+const pushOK=()=>'Notification' in window&&'PushManager' in window&&'serviceWorker' in navigator;
+async function pushSub(){if(!pushOK())return null;const r=await navigator.serviceWorker.ready;return r.pushManager.getSubscription()}
+async function fillNotif(){const el=$('#notifbox');if(!el)return;
+ if(!pushOK()){el.innerHTML=`<h3>Notifications</h3><p>${IOS&&!STANDALONE?'On iPhone, notifications only work from the Home Screen app. Tap the Share button in Safari, choose <b>Add to Home Screen</b>, open Wadobakens from that icon, then come back here.':'This browser doesn’t support notifications. Try Safari on iPhone (from the Home Screen) or Chrome.'}</p>`;return}
+ let sub=null,row=null;try{sub=await pushSub();if(sub){const {data}=await SB.from('push_subs').select('topics').eq('endpoint',sub.endpoint).maybeSingle();row=data}}catch(e){}
+ if(!sub||!row){el.innerHTML=`<h3>Notifications</h3><p class="tiny">Get a buzz when the commissioner posts, lines go up, your FAAB changes, a trade goes through, or your week goes final. You pick which ones.</p>${Notification.permission==='denied'?'<p class="tiny"><b>Notifications are blocked for this app.</b> Turn them on in iPhone Settings → Notifications → Wadobakens, then tap the button again.</p>':''}<button class="btn y" id="notifon">Turn on notifications</button><p class="tiny" id="nmsg"></p>`;return}
+ el.innerHTML=`<h3>Notifications <span class="cbadge">On</span></h3><div class="cust">${NTOP.map(([k,v])=>`<label class="crow" style="gap:10px"><input type="checkbox" data-ntop="${k}" ${row.topics.includes(k)?'checked':''} style="width:22px;height:22px"> ${v}</label>`).join('')}</div><div class="row" style="margin-top:10px"><button class="btn ghost" id="ntest">Send me a test</button><button class="btn ghost" id="notifoff">Turn off on this phone</button></div><p class="tiny" id="nmsg"></p>`}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))}
+async function notifOn(){const msg=()=>$('#nmsg');
+ let perm;try{perm=await Notification.requestPermission()}catch(e){perm=Notification.permission}
+ if(perm!=='granted'){if(msg())msg().textContent='Notifications weren’t allowed. You can turn them on in iPhone Settings → Notifications → Wadobakens.';return}
+ try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)});
+  const j=sub.toJSON();const {error}=await SB.from('push_subs').upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:'endpoint'});if(error)throw error;
+  await fillNotif();const m=$('#nmsg');if(m)m.textContent='You’re set. Tap “Send me a test” to make sure it works.'}
+ catch(e){if(msg())msg().textContent='Couldn’t turn on notifications: '+(e.message||e)}}
+async function notifTopic(){const sub=await pushSub();if(!sub)return;const topics=[...document.querySelectorAll('[data-ntop]')].filter(x=>x.checked).map(x=>x.dataset.ntop);
+ const {error}=await SB.from('push_subs').update({topics}).eq('endpoint',sub.endpoint);const m=$('#nmsg');if(m)m.textContent=error?'Couldn’t save: '+error.message:'Saved.'}
+async function notifTest(){const {error}=await SB.from('push_queue').insert({topic:'test',title:'🏈 Wadobakens HQ',body:'Notifications are working. See you on Sunday.',url:'./',target:LV.claim});
+ const m=$('#nmsg');if(m)m.textContent=error?'Couldn’t send: '+error.message:'Sent. It should show up within a minute or two.'}
+async function notifOff(){const sub=await pushSub();if(sub){await SB.from('push_subs').delete().eq('endpoint',sub.endpoint);await sub.unsubscribe().catch(()=>{})}fillNotif()}
 async function doAuth(mode){const e=$('#ae').value.trim(),p=$('#ap').value,msg=$('#amsg');msg.textContent='Working…';
  const r=mode==='up'?await SB.auth.signUp({email:e,password:p}):await SB.auth.signInWithPassword({email:e,password:p});
  if(r.error){msg.textContent=r.error.message;return}
@@ -889,6 +911,9 @@ document.addEventListener('click',e=>{if(e.target.closest('#brand')){const st=$(
  if(t.id==='mebtn'||t.id==='pickme'){if(live())openAccount();else openPicker();return}
  if(t.id==='signout'){SB.auth.signOut().then(()=>{LV.claim=null;LV.admin=false;closeSheet();sbLoad()});return}
  if(t.id==='openadmin'){openAdmin();return}
+ if(t.id==='notifon'){notifOn();return}
+ if(t.id==='ntest'){notifTest();return}
+ if(t.id==='notifoff'){notifOff();return}
  if(t.dataset.bet){placeBet(t);return}
  if(t.dataset.unbet){SB.from('bets').delete().eq('id',+t.dataset.unbet).then(r=>{if(r.error)alert0(r.error.message);sbLoad()});return}
  if(t.dataset.vote){castVote(t);return}
@@ -908,6 +933,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#brand')){const st=$(
  if(t.classList.contains('qs')){$('#q').value=t.textContent;ask(t.textContent);return}});
 document.addEventListener('submit',e=>{if(e.target.id==='authf'){e.preventDefault();doAuth(e.submitter&&e.submitter.dataset.mode||'in');return}if(e.target.id==='claimf'){e.preventDefault();doClaim();return}if(e.target.id==='askf'){e.preventDefault();const q=$('#q').value.trim();if(q)ask(q)}});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset&&t.dataset.ntop){notifTopic();return}
  if(t.id==='focus'){S.focus=t.value;store.set('focus',S.focus);rerender()}
  else if(t.id==='afm'){AF.m=t.value;AF.n=60;rerender()}
  else if(t.id==='afy'){AF.y=t.value==='all'?'all':+t.value;AF.n=60;rerender()}

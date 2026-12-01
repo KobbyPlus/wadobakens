@@ -49,13 +49,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install requests
+      - run: pip install requests pywebpush
       - name: Pull, crunch and publish (loops during games)
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUN_MINUTES: ${{ github.event.inputs.minutes }}
+          VAPID_PRIVATE: ${{ secrets.VAPID_PRIVATE }}
         run: python run.py
       - name: Start the next run
         if: ${{ success() }}
