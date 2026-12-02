@@ -1249,9 +1249,9 @@ def awards_for(yi):
 awards = {y: a_ for y in sorted(seasons) if y >= AWARDS_FROM and (a_ := awards_for(y))}
 
 
-# Commissioner by season. Known history is fixed here; later seasons come from ESPN's league-manager flag
+# Commissioner by season. Known history is fixed here; later seasons come from the league database's commissioner role
 # while that season is current, and are carried forward through the published site (ESPN drops the flag later).
-COMMISH_KNOWN = {2018: 'prince', 2019: 'mark', 2020: 'mark', 2021: 'edem', 2022: 'mark', 2023: 'mark', 2024: 'barnabas', 2025: 'barnabas', 2026: 'barnabas'}
+COMMISH_KNOWN = {2018: 'prince', 2019: 'mark', 2020: 'mark', 2021: 'edem', 2022: 'mark', 2023: 'mark', 2024: 'barnabas', 2025: 'barnabas'}
 def commish_history():
     hist = dict(COMMISH_KNOWN)
     try:
@@ -1261,13 +1261,22 @@ def commish_history():
             if int(y) not in COMMISH_KNOWN and m in set(MID.values()): hist[int(y)] = m
     except Exception:
         pass
+    # The current commissioner is whoever holds the 'commissioner' role in the league database
+    # (the same role that unlocks the commissioner tools). ESPN doesn't say who its league manager is.
+    found = []
+    try:
+        import urllib.request
+        cfg = open('site/config.js').read()
+        url = re.search(r'url:"([^"]+)"', cfg).group(1); key = re.search(r'key:"([^"]+)"', cfg).group(1)
+        req = urllib.request.Request(url + '/rest/v1/roles?role=eq.commissioner&select=manager_id', headers={'apikey': key, 'Authorization': 'Bearer ' + key})
+        found = [r['manager_id'] for r in json.load(urllib.request.urlopen(req, timeout=15))]
+    except Exception:
+        pass
     for y in years:
         yi = int(y)
         if yi in COMMISH_KNOWN: continue
-        lms = [mm['id'] for mm in RAW[y].get('members', []) if mm.get('lm')]
-        found = [MID[t['owners'][0]] for t in RAW[y]['teams'] if t.get('owners') and t['owners'][0] in lms and t['owners'][0] in MID]
         before = hist.get(yi) or hist.get(yi - 1)
-        if found: hist[yi] = before if before in found else found[0]
+        if y == CUR and found: hist[yi] = before if before in found else found[0]
         elif yi not in hist and before: hist[yi] = before
     return {str(k): v for k, v in sorted(hist.items())}
 CHIST = commish_history()
