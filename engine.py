@@ -36,7 +36,8 @@ def own(yi, tid, wk, t2m):
     for w, mm in sp:
         if (wk or 0) >= w: m = mm
     return m
-UNOFFICIAL = {2018: dict(title='The Dark Season', note='Year one. Collusion and cheating ran the season, so the league does not count this title as a ring. Every game still counts in the record books, using the points actually scored. ESPN\'s 2018 standings also include manual score adjustments that flipped three results: Prince +8 in week 10, Nkunim +25 in week 11 and +100 in week 12.')}
+adjusted = []  # hand-edited scores that the site replaces with real points
+UNOFFICIAL = {2018: dict(title='The Dark Season', note='Year one. Collusion and cheating ran the season, so the league does not count this title as a ring. Every game still counts in the record books, using the points actually scored. Commissioner score edits flipped three of Ryan\'s wins (Prince +8 in week 10, Nkunim +25 in week 11 and +100 in week 12), the schedule had Ryan play Nkunim four times and Prince three, and trades went through with no review or veto. ESPN lists Ryan 2-11 and Nkunim 7-6; on the field it was 5-8 for both.')}
 
 # ---------- managers ----------
 mgr = {}
@@ -155,6 +156,15 @@ for y in years:
     # games
     sched = []
     for mp, h, a, hp, ap, win, tier in S['sched']:
+        # Commissioner score adjustments don't count: a finished regular-season game is scored on what the
+        # starters actually put up (2018's edits are already outside ESPN's totals; 2020 week 8 isn't).
+        if mp <= reg and mp <= complete_weeks:
+            for side, tid in (('hp', h), ('ap', a)):
+                X = lu.get((mp, tid))
+                if X and tid is not None and abs(X['act'] - (hp if side == 'hp' else ap)) > 0.05:
+                    adjusted.append(dict(y=yi, wk=mp, m=own(yi, tid, mp, tid2m), espn=r2(hp if side == 'hp' else ap), real=r2(X['act'])))
+                    if side == 'hp': hp = X['act']
+                    else: ap = X['act']
         sched.append(dict(wk=mp, h=h, a=a, hp=hp, ap=ap))
     # playoff bracket reconstruction
     seeds = {t['id']: t['seed'] for t in S['teams']}
@@ -452,6 +462,18 @@ for mid, m in M.items():
              wiz=r2(sum(v for (y, mm), v in pickup_pts.items() if mm == mid)),
              byseason=[dict(y=y, **{k: x[k] for k in ('w', 'l', 't', 'pf', 'seed', 'rank', 'luck', 'ap', 'eff', 'name')})
                        for y in sorted(season_out) for x in season_out[y]['table'] if x['m'] == mid])
+    for (yi_, tid_), parts in SPLITS.items():
+        if mid not in [mm for _, mm in parts]: continue
+        mine_ = [r for r in reg if r['y'] == yi_]
+        if not mine_: continue
+        A_ = agg(mine_); wk_ = [r['wk'] for r in mine_]
+        row_ = next((b for b in a['byseason'] if b['y'] == yi_), None)
+        tname_ = next((x['name'] for x in season_out[yi_]['table'] if x.get('split')), '')
+        upd = dict(w=A_['w'], l=A_['l'], t=A_['t'], pf=A_['pf'], luck=A_['luck'], ap=A_['ap'], eff=A_['eff'],
+                   name=f"{tname_} (weeks {min(wk_)}–{max(wk_)})")
+        if row_: row_.update(upd)
+        else: a['byseason'].append(dict(y=yi_, seed=None, rank=None, **upd))
+    a['byseason'].sort(key=lambda b: b['y'])
     # streaks
     seq = [r['res'] for r in sorted(reg, key=lambda r: (r['y'], r['wk']))]
     def streak(c):
@@ -501,6 +523,7 @@ for m in act:
 # ---------- head to head ----------
 h2h = defaultdict(lambda: defaultdict(lambda: dict(w=0, l=0, t=0, pf=0.0, pa=0.0, pw=0, pl=0, last=None, big=None, seq=[])))
 for g in sorted(games, key=lambda g: (g['y'], g['wk'])):
+    if g['t'] == 'C': continue  # consolation games aren't part of anyone's record
     for me, op, mp_, op_p in ((g['a'], g['b'], g['ap'], g['bp']), (g['b'], g['a'], g['bp'], g['ap'])):
         d = h2h[me][op]
         res = 'W' if mp_ > op_p else 'L' if mp_ < op_p else 'T'
@@ -535,7 +558,7 @@ def tw_label(r): return dict(m=r['m'], o=r['o'], y=r['y'], wk=r['wk'], t=r['t'])
 recs = []
 def add(cat, title, rows, valfn, fmt='{:.2f}', n=5, desc=''):
     recs.append(dict(cat=cat, title=title, desc=desc, rows=[dict(v=fmt.format(valfn(r)), **r_) for r, r_ in rows[:n]]))
-twc = [r for r in tw if not r['void'] and r.get('span', 1) == 1]  # two-week playoff rounds aren't single games
+twc = [r for r in tw if not r['void'] and r.get('span', 1) == 1 and r['t'] != 'C']  # two-week playoff rounds aren't single games
 add('Scoring', 'Highest team score', [(r, tw_label(r)) for r in sorted(twc, key=lambda r: -r['p'])], lambda r: r['p'])
 add('Scoring', 'Lowest team score', [(r, tw_label(r)) for r in sorted(twc, key=lambda r: r['p'])], lambda r: r['p'])
 gpairs = sorted([g for g in games if g['ap'] + g['bp'] > 0 and g['t'] != 'C' and g.get('span', 1) == 1], key=lambda g: -(g['ap'] + g['bp']))
@@ -835,11 +858,17 @@ equity_out = sorted([dict(m=m, exp=round(v, 2), act=len([y for y in careers[m]['
 # ---- nemesis / favorite victim ----
 rivals = {}
 for m, opp in h2h.items():
-    rows = [(o, d['w'] + d['pw'], d['l'] + d['pl'], d['n']) for o, d in opp.items() if d['n'] >= 3]
+    rows = [(o, d['w'] + d['pw'], d['l'] + d['pl'], d['w'] + d['l'] + d['t'] + d['pw'] + d['pl']) for o, d in opp.items()]
+    rows = [r for r in rows if r[3] >= 3]
     if not rows: continue
-    nem = min(rows, key=lambda r: (r[1] / (r[1] + r[2] or 1), -r[3]))
-    vic = max(rows, key=lambda r: (r[1] / (r[1] + r[2] or 1), r[3]))
-    rivals[m] = dict(nem=dict(o=nem[0], w=nem[1], l=nem[2]), vic=dict(o=vic[0], w=vic[1], l=vic[2]))
+    # (wins+2)/(games+4) so a 2-0 sample doesn't beat a 10-3 history. A nemesis needs a losing record
+    # against you and a victim a winning one, so one-season managers don't get the same person twice.
+    sc = lambda r: (r[1] + 2) / (r[1] + r[2] + 4)
+    lose = [r for r in rows if r[2] > r[1]]; win = [r for r in rows if r[1] > r[2]]
+    out_ = {}
+    if lose: n_ = min(lose, key=lambda r: (sc(r), -r[3])); out_['nem'] = dict(o=n_[0], w=n_[1], l=n_[2])
+    if win: v_ = max(win, key=lambda r: (sc(r), r[3])); out_['vic'] = dict(o=v_[0], w=v_[1], l=v_[2])
+    if out_: rivals[m] = out_
 
 # ---- boom / bust, clutch gene, rent free ----
 season_mean = defaultdict(list)
@@ -936,7 +965,8 @@ prev = set(); ever = set()
 for y in years:
     yi = int(y); now = set(seasons[yi]['tid2m'].values())
     timeline.append(dict(y=yi, name=RAW[y]['name'].strip().title() if RAW[y]['name'].isupper() else RAW[y]['name'].strip(),
-                         champ=season_out[yi]['champ'], unofficial=UNOFFICIAL.get(yi), new=sorted(now - ever), back=sorted((now & ever) - prev),
+                         champ=season_out[yi]['champ'], unofficial=UNOFFICIAL.get(yi), new=sorted(now - ever),
+                         fixes=[f"Week {x['wk']}: a {r2(x['espn'] - x['real']):+.2f} commissioner score adjustment for {M[x['m']]['name'] if x['m'] in M else x['m']} doesn't count here. Scored on real points ({x['real']:.2f})." for x in adjusted if x['y'] == yi and yi not in UNOFFICIAL], back=sorted((now & ever) - prev),
                          gone=sorted(prev - now) if prev else []))
     ever |= now; prev = now
 remember = []
