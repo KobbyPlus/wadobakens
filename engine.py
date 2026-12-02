@@ -1272,6 +1272,7 @@ def commish_history():
         found = [r['manager_id'] for r in json.load(urllib.request.urlopen(req, timeout=15))]
     except Exception:
         pass
+    global CSRC; CSRC = 'db' if found else 'fallback'
     for y in years:
         yi = int(y)
         if yi in COMMISH_KNOWN: continue
@@ -1280,7 +1281,7 @@ def commish_history():
         elif yi not in hist and before: hist[yi] = before
     return {str(k): v for k, v in sorted(hist.items())}
 CHIST = commish_history()
-out = dict(awards=awards, brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish=CHIST.get(str(CUR), 'barnabas'), chist=CHIST, buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
+out = dict(awards=awards, brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish=CHIST.get(str(CUR), 'barnabas'), chist=CHIST, csrc=CSRC, buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
                      votes=dict(blocked=blocked, veto=vote['TRADE_VETO'], uphold=vote['TRADE_UPHOLD'], declined=vote['TRADE_DECLINE']),
                      ngames=len(games), ntrades=len(trades)),
            managers={k: dict(name=v['name'], full=v['full'], active=v['active'], color=v['color'], seasons=v['seasons']) for k, v in M.items()},
