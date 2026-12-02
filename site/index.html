@@ -1163,7 +1163,7 @@ legends:{
   f:'3 picks, 0 points'},
  hundredths:{t:'Six Hundredths',y:'2020',who:['edem','robertg'],
   s:['The 2020 semifinal between {edem} and {robertg} came down to the decimals. Final score: 132.52 to 132.46.',
-   'It\'s still the closest playoff game in league history. {edem} rode it all the way to the title, beating {steve} 159.68 to 126.20 the next week.'],
+   '[[closest]] {edem} rode it all the way to the title, beating {steve} 159.68 to 126.20 the next week.'],
   f:'Won by 0.06'},
  papi:{t:'Papí\'s Rookie Run',y:'2020',who:['steve','barnabas'],
   s:['{steve} didn\'t watch American football. He was a La Liga man, FC Barcelona to the core, and he groaned every time the conversation turned to the NFL, which was basically any time {barnabas} was around.',
@@ -1184,43 +1184,72 @@ legends:{
   f:'One and done'},
  oneandone:{t:'One Season, One Ring',y:'2023',who:['ike'],
   s:['{ike} joined in 2023, went 9 and 5 for the 2 seed, then beat {nkunim}, {alvin} and the 1 seed {robertg} 97.98 to 90.30 for the title.',
-   'Then he left. Plenty of managers have come and gone, but {ike} is the only one to play a single season and leave with a ring.'],
-  f:'The only one-season champion'},
+   'Then he left. Plenty of managers have come and gone, but {ike} was the first to play a single season and leave with a ring.'],
+  f:'The first one-season champion'},
  b2b:{t:'Back to Back',y:'2024–25',who:['zian'],
   s:['{zian} joined in 2024, led the league in points as a rookie and beat {edem} 166.82 to 158.34 for the title.',
    'In 2025 he did it again from the 5 seed. He survived {diogo} by 0.44 in round one, beat the 1 seed {mark}, then took down {nkunim} 120.18 to 110.90. The first back-to-back champion, and the first manager with two official rings.'],
   f:'First back-to-back champion'}},
-firsts:[
- ['First Official Champion','mark','2019, weeks after restoring the league'],
- ['First Back-to-Back','zian','2024 and 2025'],
- ['First Two-Time Champion','zian','Two official rings'],
- ['Only One-Season Champion','ike','2023, then gone'],
- ['Only Commissioner Champion','mark','Won the 2019 title while running the league'],
- ['Rookie Champions','ike,zian','Back to back, 2023 and 2024'],
- ['7-Seed Champions','barnabas,kam','2021 and 2022, both at .500'],
- ['Closest Playoff Game','edem,robertg','0.06 points, 2020 semifinal'],
- ['Biggest Playoff Blowout','don,prince','72.84 points, 2025 first round'],
- ['Iron Men','nkunim,mark,barnabas','Every season since 2018']],
 comm:{2018:'prince',2019:'mark',2020:'mark',2021:'edem',2022:'mark',2023:'mark',2024:'barnabas',2025:'barnabas',2026:'barnabas'}};
 const hx=s=>esc(s).replace(/\{(\w+)\}/g,(_,m)=>D.managers[m]?`<button class="hm" data-m="${m}" style="--c:${col(m)}">${esc(nm(m))}</button>`:m);
 const hchips=ms=>ms.map(m=>chip(m)).join('');
-function vHistory(){const H=HIST,ys=Object.keys(D.seasons),done=ys.filter(y=>D.seasons[y].done);ys.forEach(y=>{if(!H.comm[y])H.comm[y]=D.meta.commish});const last=H.eras[H.eras.length-1];ys.map(Number).forEach(y=>{if(y>last.ys[0]&&!last.ys.includes(y))last.ys.push(y)});
- const comms=[...new Set(Object.values(H.comm))];
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'],nw=n=>NUMW[n]||String(n),capw=s=>s[0].toUpperCase()+s.slice(1);
+const listY=a=>a.length<2?String(a[0]):a.length===2?a.join(' and '):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+const uniq=a=>[...new Set(a)];
+function histFacts(){const ys=Object.keys(D.seasons).map(Number).sort((a,b)=>a-b),chist={...HIST.comm,...(D.meta.chist||{})};
+ const champs=ys.filter(y=>D.seasons[y].done&&!D.seasons[y].unofficial).map(y=>({y,m:D.seasons[y].champ,seed:D.seasons[y].cseed}));
+ const streaks=[];let run=null;champs.forEach(c=>{if(run&&run.m===c.m&&c.y===run.end+1){run.end=c.y;run.n++}else{run={m:c.m,start:c.y,end:c.y,n:1};streaks.push(run)}});
+ const pg=[];for(const [y,b] of Object.entries(D.brackets||{})){const s=D.seasons[y];if(!s||s.unofficial)continue;const R=b.rounds||[];
+  R.forEach((r,i)=>r.games.forEach(g=>{if(!g.done||g.live||!g.w)return;const wa=g.w===g.a,wp=wa?g.ap:g.bp,lp=wa?g.bp:g.ap;
+   pg.push({y:+y,w:g.w,l:wa?g.b:g.a,mg:Math.round((wp-lp)*100)/100,rd:i===R.length-1?'final':i===R.length-2?'semifinal':i===0?'first round':'quarterfinal'})}))}
+ return {ys,chist,champs,streaks,pg}}
+function histEras(F){const E=HIST.eras.map(e=>({...e,ys:[...e.ys]}));let last=E[E.length-1];
+ F.ys.forEach(y=>{if(E.some(e=>e.ys.includes(y)))return;const c=F.chist[y];if(!c)return;
+  if(c===last.c){last.ys.push(y);return}
+  last.when=last.when.replace('Present',String(y-1));
+  last={name:`The ${nm(c)} Era`,c,when:`${y} – Present`,ys:[y],lede:`${nm(c)} takes the chair.`,story:[`{${c}} became commissioner in ${y}.`],changed:[],legends:[]};E.push(last)});
+ return E}
+function histFirsts(F){const T=[],seen=new Set(),add=(t,ms,d)=>{T.push([t,uniq(ms),d])};
+ const fc=F.champs[0];if(fc)add('First Official Champion',[fc.m],`${fc.y}`);
+ const cnt={};F.champs.forEach(c=>(cnt[c.m]=cnt[c.m]||[]).push(c.y));const mx=Math.max(0,...Object.values(cnt).map(a=>a.length));
+ if(mx>1){const ms=Object.keys(cnt).filter(m=>cnt[m].length===mx);add(ms.length>1?'Most Titles (Tied)':'Most Titles',ms,ms.length>1?`${mx} official rings each`:`${mx} official rings: ${listY(cnt[ms[0]])}`)}
+ [[2,'First Back-to-Back'],[3,'First Three-Peat'],[4,'First Four-Peat'],[5,'First Five-Peat']].forEach(([k,t])=>{const s=F.streaks.find(s=>s.n>=k);if(s)add(t,[s.m],`${s.start}–${s.start+k-1}`)});
+ const one=F.champs.filter(c=>{const g=D.managers[c.m];return g&&g.seasons.length===1&&!g.active&&c.y<D.meta.cur});
+ if(one.length)add(one.length>1?'One-Season Champions':'Only One-Season Champion',one.map(c=>c.m),one.length>1?listY(one.map(c=>c.y)):`${one[0].y}, then gone`);
+ const cc=F.champs.filter(c=>F.chist[c.y]===c.m);
+ if(cc.length)add(cc.length>1?'Commissioner Champions':'Only Commissioner Champion',cc.map(c=>c.m),`Won while running the league: ${listY(cc.map(c=>c.y))}`);
+ const rk=F.champs.filter(c=>c.y>D.meta.founded&&D.managers[c.m]&&D.managers[c.m].seasons[0]===c.y);
+ if(rk.length)add(rk.length>1?'Rookie Champions':'Rookie Champion',rk.map(c=>c.m),`Won it in their first season: ${listY(rk.map(c=>c.y))}`);
+ const ls=Math.max(0,...F.champs.map(c=>c.seed||0)),lo=F.champs.filter(c=>c.seed===ls);
+ if(ls>1)add(`${ls}-Seed Champion${lo.length>1?'s':''}`,lo.map(c=>c.m),`Lowest seed to win it: ${listY(lo.map(c=>c.y))}`);
+ if(F.pg.length){const mn=Math.min(...F.pg.map(g=>g.mg)),c=F.pg.filter(g=>g.mg===mn);add(c.length>1?'Closest Playoff Games':'Closest Playoff Game',c.flatMap(g=>[g.w,g.l]),c.map(g=>`${f2(mn)} points, ${g.y} ${g.rd}`).join(' · '));
+  const mb=Math.max(...F.pg.map(g=>g.mg)),b=F.pg.filter(g=>g.mg===mb);add('Biggest Playoff Blowout',b.flatMap(g=>[g.w,g.l]),b.map(g=>`${f2(mb)} points, ${g.y} ${g.rd}`).join(' · '))}
+ const iron=Object.keys(D.managers).filter(m=>F.ys.every(y=>D.managers[m].seasons.includes(y)));
+ if(iron.length)add(iron.length>1?'Iron Men':'Iron Man',iron,`Every season since ${D.meta.founded}`);
+ return T}
+function histLegend(k,L,F){L={...L,s:[...L.s]};
+ if(k==='hundredths'){const mn=Math.min(...F.pg.map(g=>g.mg)),c=F.pg.find(g=>g.mg===mn);
+  L.s=L.s.map(p=>p.replace('[[closest]]',!c||(c.y===2020&&c.w==='edem')?'It\'s still the closest playoff game in league history.':`It stood as the closest playoff game in league history until ${c.y}, when {${c.w}} beat {${c.l}} by ${f2(c.mg)}.`))}
+ if(k==='b2b'){const s=F.streaks.find(s=>s.m==='zian'&&s.start===2024),later=F.champs.filter(c=>c.m==='zian'&&c.y>2025).map(c=>c.y);
+  if(s&&s.n>=3){L.y=`2024–${String(s.end).slice(2)}`;L.t=s.n===3?'Three-Peat':`${capw(nw(s.n))} Straight`;L.f=`${capw(nw(s.n))} straight titles`}
+  if(later.length)L.s.push(`Since then, {zian} has added ${later.length>1?'titles in':'another title in'} ${listY(later)}.`)}
+ return L}
+function vHistory(){const H=HIST,F=histFacts(),ys=F.ys.map(String),done=ys.filter(y=>D.seasons[y].done),E=histEras(F);
+ const comms=uniq(F.ys.map(y=>F.chist[y]).filter(Boolean));
  const champ=y=>{const s=D.seasons[y];if(!s||!s.done)return `<div class="hx-ch open"><b>${y}</b><span>In progress</span></div>`;
   return `<button class="hx-ch" data-m="${s.champ}" style="--c:${col(s.champ)}"><b>${y}${s.unofficial?'*':''}</b><span>${esc(nm(s.champ))}</span>${s.fg?`<small>${f2(s.fg.cp)}–${f2(s.fg.op)} over ${esc(nm(s.fg.o))}</small>`:''}${s.unofficial?'<small>Unofficial, no ring</small>':''}</button>`};
- const eras=H.eras.map((e,i)=>`<article class="hx-era${e.dark?' dark':''}" style="--c:${col(e.c)}"><div class="hx-eh"><span class="hx-n">Era ${i+1}</span><h3>${esc(e.name)}</h3><div class="hx-who">${chip(e.c,'Commissioner')}<span class="hx-when">${esc(e.when)}</span></div><p class="hx-lede">${esc(e.lede)}</p></div>
-  <div class="hx-eb"><div>${e.story.map(p=>`<p>${hx(p)}</p>`).join('')}${e.legends.length?`<div class="hx-links">${e.legends.map(k=>`<a href="#" data-jump-to="hl-${k}">${esc(H.legends[k].t)} →</a>`).join('')}</div>`:''}</div>
-  <aside><h4>Champions Crowned</h4><div class="hx-chs">${e.ys.map(String).map(champ).join('')}</div><h4>What Changed</h4><ul>${e.changed.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></aside></div></article>`).join('');
- const legends=Object.entries(H.legends).map(([k,L])=>`<article class="card hx-leg" id="hl-${k}" style="--c:${col(L.who[0])}"><div class="hx-lt"><span class="tag">${esc(L.y)}</span><h3>${esc(L.t)}</h3></div>${L.s.map(p=>`<p>${hx(p)}</p>`).join('')}<div class="hx-lf"><b>${esc(L.f)}</b><span>${hchips(L.who)}</span></div></article>`).join('');
- const firsts=H.firsts.map(([t,ms,d])=>`<div class="card hx-f" style="--c:${col(ms.split(',')[0])}"><small>${esc(t)}</small><div>${hchips(ms.split(','))}</div><p>${esc(d)}</p></div>`).join('');
- const roll=done.slice().reverse().map(y=>{const s=D.seasons[y];return `<tr><td class="num">${y}${s.unofficial?'*':''}</td><td>${chip(s.champ)}</td><td class="n">${s.cseed?'#'+s.cseed:'—'}</td><td class="n">${s.fg?f2(s.fg.cp)+'–'+f2(s.fg.op):'—'}</td><td>${s.fg?chip(s.fg.o):'—'}</td><td class="hide-s">${chip(H.comm[y])}</td></tr>`}).join('');
+ const eras=E.map((e,i)=>`<article class="hx-era${e.dark?' dark':''}" style="--c:${col(e.c)}"><div class="hx-eh"><span class="hx-n">Era ${i+1}</span><h3>${esc(e.name)}</h3><div class="hx-who">${chip(e.c,'Commissioner')}<span class="hx-when">${esc(e.when)}</span></div><p class="hx-lede">${esc(e.lede)}</p></div>
+  <div class="hx-eb"><div>${e.story.map(p=>`<p>${hx(p)}</p>`).join('')}${e.legends.length?`<div class="hx-links">${e.legends.map(k=>`<a href="#" data-jump-to="hl-${k}">${esc(histLegend(k,H.legends[k],F).t)} →</a>`).join('')}</div>`:''}</div>
+  <aside><h4>Champions Crowned</h4><div class="hx-chs">${e.ys.map(String).map(champ).join('')}</div>${e.changed.length?`<h4>What Changed</h4><ul>${e.changed.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}</aside></div></article>`).join('');
+ const legends=Object.entries(H.legends).map(([k,L0])=>{const L=histLegend(k,L0,F);return `<article class="card hx-leg" id="hl-${k}" style="--c:${col(L.who[0])}"><div class="hx-lt"><span class="tag">${esc(L.y)}</span><h3>${esc(L.t)}</h3></div>${L.s.map(p=>`<p>${hx(p)}</p>`).join('')}<div class="hx-lf"><b>${esc(L.f)}</b><span>${hchips(L.who)}</span></div></article>`}).join('');
+ const firsts=histFirsts(F).map(([t,ms,d])=>`<div class="card hx-f" style="--c:${col(ms[0])}"><small>${esc(t)}</small><div>${hchips(ms)}</div><p>${esc(d)}</p></div>`).join('');
+ const roll=done.slice().reverse().map(y=>{const s=D.seasons[y];return `<tr><td class="num">${y}${s.unofficial?'*':''}</td><td>${chip(s.champ)}</td><td class="n">${s.cseed?'#'+s.cseed:'—'}</td><td class="n">${s.fg?f2(s.fg.cp)+'–'+f2(s.fg.op):'—'}</td><td>${s.fg?chip(s.fg.o):'—'}</td><td class="hide-s">${F.chist[y]?chip(F.chist[y]):'—'}</td></tr>`}).join('');
  return `<div class="wrap band hx-hero"><div class="row"><img src="logo-560.png" alt="Wadobakens crest" style="width:96px"><div><h1>League History</h1><p class="sub">Every era, every champion and the stories the league still tells. Founded ${D.meta.founded}.</p></div></div>
- <div class="hx-stats"><div><b>${ys.length}</b><small>Seasons</small></div><div><b>${Object.keys(D.managers).length}</b><small>Managers</small></div><div><b>${comms.length}</b><small>Commissioners</small></div><div><b>${done.length-1}</b><small>Official Rings</small></div><div><b>${D.meta.ngames}</b><small>Games</small></div><div><b>${D.meta.ntrades}</b><small>Trades</small></div></div></div>
- <div class="wrap"><section class="sec" id="eras"><h2>The Eras</h2><p class="sub">Five eras, four commissioners. Each one left the league a little different than it found it.</p><div class="hx-eras">${eras}</div></section>
+ <div class="hx-stats"><div><b>${ys.length}</b><small>Seasons</small></div><div><b>${Object.keys(D.managers).length}</b><small>Managers</small></div><div><b>${comms.length}</b><small>Commissioners</small></div><div><b>${F.champs.length}</b><small>Official Rings</small></div><div><b>${D.meta.ngames}</b><small>Games</small></div><div><b>${D.meta.ntrades}</b><small>Trades</small></div></div></div>
+ <div class="wrap"><section class="sec" id="eras"><h2>The Eras</h2><p class="sub">${capw(nw(E.length))} eras, ${nw(comms.length)} commissioners. Each one left the league a little different than it found it.</p><div class="hx-eras">${eras}</div></section>
  <section class="sec" id="legends"><h2>Legends</h2><p class="sub">The stories that get retold every draft night.</p><div class="hx-legs">${legends}</div></section>
- <section class="sec" id="firsts"><h2>Firsts &amp; Onlys</h2><p class="sub">Things that have happened exactly once, or never before.</p><div class="hx-fs">${firsts}</div></section>
+ <section class="sec" id="firsts"><h2>Firsts &amp; Onlys</h2><p class="sub">Things that have happened exactly once, or never before. These update themselves when a record falls.</p><div class="hx-fs">${firsts}</div></section>
  <section class="sec" id="roll"><h2>Roll of Champions</h2><p class="sub">Every title game, and who was running the league at the time.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Champion</th><th class="n">Seed</th><th class="n">Final</th><th>Runner-Up</th><th class="hide-s">Commissioner</th></tr></thead><tbody>${roll}</tbody></table></div><p class="tiny">*2018 is the Dark Era season: the games count, the title doesn't.</p></section></div>`}
-
 const VIEWS={history:vHistory,playoffs:vPlayoffs,me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
 function render(){let h=(location.hash||(S.me?'#me':'#live')).slice(1);let mm=null;if(h.startsWith('m-')){mm=h.slice(2);h='vault'}if(!VIEWS[h])h=S.me?'me':'live';
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules','history'].includes(h));

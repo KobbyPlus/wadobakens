@@ -1248,7 +1248,30 @@ def awards_for(yi):
     return out_
 awards = {y: a_ for y in sorted(seasons) if y >= AWARDS_FROM and (a_ := awards_for(y))}
 
-out = dict(awards=awards, brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish='barnabas', buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
+
+# Commissioner by season. Known history is fixed here; later seasons come from ESPN's league-manager flag
+# while that season is current, and are carried forward through the published site (ESPN drops the flag later).
+COMMISH_KNOWN = {2018: 'prince', 2019: 'mark', 2020: 'mark', 2021: 'edem', 2022: 'mark', 2023: 'mark', 2024: 'barnabas', 2025: 'barnabas', 2026: 'barnabas'}
+def commish_history():
+    hist = dict(COMMISH_KNOWN)
+    try:
+        import urllib.request
+        prev = json.load(urllib.request.urlopen(os.environ.get('SITE_DATA_URL', 'https://kobbyplus.github.io/wadobakens/data.json'), timeout=15))
+        for y, m in (prev.get('meta', {}).get('chist') or {}).items():
+            if int(y) not in COMMISH_KNOWN and m in set(MID.values()): hist[int(y)] = m
+    except Exception:
+        pass
+    for y in years:
+        yi = int(y)
+        if yi in COMMISH_KNOWN: continue
+        lms = [mm['id'] for mm in RAW[y].get('members', []) if mm.get('lm')]
+        found = [MID[t['owners'][0]] for t in RAW[y]['teams'] if t.get('owners') and t['owners'][0] in lms and t['owners'][0] in MID]
+        before = hist.get(yi) or hist.get(yi - 1)
+        if found: hist[yi] = before if before in found else found[0]
+        elif yi not in hist and before: hist[yi] = before
+    return {str(k): v for k, v in sorted(hist.items())}
+CHIST = commish_history()
+out = dict(awards=awards, brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish=CHIST.get(str(CUR), 'barnabas'), chist=CHIST, buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
                      votes=dict(blocked=blocked, veto=vote['TRADE_VETO'], uphold=vote['TRADE_UPHOLD'], declined=vote['TRADE_DECLINE']),
                      ngames=len(games), ntrades=len(trades)),
            managers={k: dict(name=v['name'], full=v['full'], active=v['active'], color=v['color'], seasons=v['seasons']) for k, v in M.items()},

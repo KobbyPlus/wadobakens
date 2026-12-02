@@ -48,7 +48,7 @@ def season(y):
                              scoring=base['settings'].get('scoringSettings', {}).get('scoringType'),
                              budget=base['settings'].get('acquisitionSettings', {}).get('acquisitionBudget'),
                              divisions=S_.get('divisions')),
-               members=[dict(id=m['id'], dn=m.get('displayName'), fn=m.get('firstName', ''), ln=m.get('lastName', '')) for m in base.get('members', [])],
+               members=[dict(id=m['id'], dn=m.get('displayName'), fn=m.get('firstName', ''), ln=m.get('lastName', ''), lm=bool(m.get('isLeagueManager'))) for m in base.get('members', [])],
                teams=[dict(id=t['id'], name=(t.get('name') or f"{t.get('location', '')} {t.get('nickname', '')}").strip(), abbrev=t.get('abbrev'),
                            owners=t.get('owners', []), logo=t.get('logo'), seed=t.get('playoffSeed'), rank=t.get('rankCalculatedFinal'),
                            div=t.get('divisionId'), w=t['record']['overall']['wins'], l=t['record']['overall']['losses'],
@@ -171,7 +171,10 @@ def main():
     years = sorted(set([int(y) for y in raw] + [int(y) for y in probe['status'].get('previousSeasons', [])] + [cur]))
     for y in years:
         if str(y) in raw and y < cur:
-            continue
+            c = raw[str(y)]
+            # keep a cached past season only if it reached its final week (a copy saved mid-season gets refreshed)
+            if y < 2020 or max(map(int, c['lu'] or {'0': 0})) >= c['settings']['final']:
+                continue
         print('pulling', y, flush=True)
         raw[str(y)] = season(y)
     os.makedirs('data', exist_ok=True)
