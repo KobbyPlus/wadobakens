@@ -1,5 +1,8 @@
 name: probe
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      script: {default: probe.py}
 permissions:
   contents: read
 jobs:
@@ -11,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: {python-version: '3.12'}
       - run: pip install requests
-      - run: python tools/probe.py
+      - run: python tools/${{ inputs.script }}
         env:
           ESPN_S2: ${{ secrets.ESPN_S2 }}
           SWID: ${{ secrets.SWID }}
