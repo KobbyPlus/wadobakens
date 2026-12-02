@@ -59,6 +59,10 @@ html{-webkit-text-size-adjust:100%}
 .more{display:none}
 .tabs a{white-space:nowrap;display:flex;align-items:center;gap:6px;padding:10px 11px;border-radius:10px;text-decoration:none;font:700 18px/1 "Barlow Condensed",sans-serif;color:#c9d3ea}
 .tabs a svg{width:20px;height:20px}
+.tabs a svg{flex:none}
+@media(min-width:761px) and (max-width:1199px){.tabs a svg{display:none}.tabs a{padding:10px 10px;font-size:17px}}
+@media(min-width:761px){.tabs{justify-content:flex-start}}
+@media(min-width:761px) and (max-width:1023px){.tabs .xtra{display:none}.tabs .more{display:flex;align-items:center;border:0;background:none;color:#c9d3ea;font:700 17px/1 "Barlow Condensed",sans-serif;padding:10px;border-radius:10px;cursor:pointer}.tabs .more svg{display:none}.tabs .more.on{background:#ffffff1a;color:#fff;box-shadow:inset 0 -3px 0 var(--flag)}}
 .tabs a[aria-current]{background:#ffffff1a;color:#fff;box-shadow:inset 0 -3px 0 var(--flag)}
 .ticker{background:var(--band2);color:#e9eefa;overflow:hidden;white-space:nowrap;font:600 15px/34px "Barlow Condensed",sans-serif}
 .ticker div{display:inline-block;padding-left:100%;animation:tick 60s linear infinite}
@@ -371,6 +375,7 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
    <a href="#lab" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6l-5 10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2l-5-10V3"/></svg>Stats Lab</a>
    <a href="#trades" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>Trades</a>
    <a href="#vault" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 4h10v5a5 5 0 0 1-10 0zM5 5H3a3 3 0 0 0 4 4M19 5h2a3 3 0 0 1-4 4M12 14v4M8 21h8"/></svg>Vault</a>
+   <a href="#history" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h5"/></svg>History</a>
    <a href="#rules" class="xtra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l3 3v15H6zM9 9h6M9 13h6M9 17h4"/></svg>Constitution</a>
    <button class="more" id="morebtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
   </nav>
@@ -1278,11 +1283,13 @@ function buildJump(){setJT();const v=$('#view');if(!v)return;v.querySelectorAll(
  bar.innerHTML=T.map(t=>`<a href="#${t.el.id}" data-jump-to="${t.el.id}">${esc(t.label)}</a>`).join('');
  const wrapEl=document.createElement('div');wrapEl.className='jumpwrap';const inner=document.createElement('div');inner.className='wrap';inner.appendChild(bar);wrapEl.appendChild(inner);
  let top=T[0].el;while(top.parentElement&&top.parentElement!==v)top=top.parentElement;
- const firstInTop=T[0].el;if(top===firstInTop||top.firstElementChild===firstInTop||![...top.querySelectorAll('h1')].length){v.insertBefore(wrapEl,top)}else{v.insertBefore(wrapEl,top.nextSibling);
+ const firstInTop=T[0].el;let sideCol=false;for(let n=firstInTop;n&&n!==top;n=n.parentElement){const gs=getComputedStyle(n.parentElement);if(gs.display.includes('grid')&&gs.gridTemplateColumns.trim().split(/\s+/).length>1&&n.previousElementSibling){sideCol=true;break}}
+ if(sideCol){v.insertBefore(wrapEl,top.nextSibling)}else if(top===firstInTop||top.firstElementChild===firstInTop||![...top.querySelectorAll('h1')].length){v.insertBefore(wrapEl,top)}else{v.insertBefore(wrapEl,top.nextSibling);
   // the first section shares a block with the page title: split so the bar sits under the title
   const blk=firstInTop.parentElement;const rest=[];let n=firstInTop;while(n){rest.push(n);n=n.nextElementSibling}const nb=document.createElement(blk.tagName);nb.className=blk.className;rest.forEach(x=>nb.appendChild(x));
   let host=blk;const chain=[];while(host!==top){chain.unshift(host);host=host.parentElement}
   let clone=nb;for(let i=chain.length-2;i>=0;i--){const c=document.createElement(chain[i].tagName);c.className=chain[i].className;c.appendChild(clone);clone=c}
+  if(!clone.classList.contains('wrap')){const tw=document.createElement(top.tagName);tw.className=top.className;tw.appendChild(clone);clone=tw}
   v.insertBefore(clone,wrapEl.nextSibling)}
  setJT();markJump()}
 function setJT(){const t=document.querySelector('.top');document.documentElement.style.setProperty('--jt',(t&&getComputedStyle(t).position==='sticky'?t.offsetHeight:0)+'px')}
