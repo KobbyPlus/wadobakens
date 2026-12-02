@@ -313,6 +313,46 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
 .rv-crown{font-size:64px}.rv-w h1{font-size:76px;margin:4px 0;color:#ffd21f}
 .tcase{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.troph{display:grid;justify-items:center;gap:2px;min-width:96px;padding:10px 8px;border-radius:14px;border:1px solid color-mix(in srgb,#ffd21f 50%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,#ffd21f 18%,var(--panel)),var(--panel));color:var(--ink);cursor:default}.troph span{font-size:26px}.troph b{font:800 14px "Barlow Condensed",sans-serif}.troph small{color:var(--mute)}
 .mvpban{display:flex;gap:12px;align-items:center;margin-top:14px;text-decoration:none;color:var(--ink);border-left:8px solid #ffd21f}.mvpban b{display:block;font:800 18px "Barlow Condensed",sans-serif}.mvpban small{color:var(--mute)}
+
+/* League History */
+.hx-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:22px}
+.hx-stats div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 10px;text-align:center}
+.hx-stats b{display:block;font:italic 800 34px/1 "Barlow Condensed"}.hx-stats small{color:var(--mute);font-size:13px}
+.hx-eras{position:relative;display:grid;gap:22px;padding-left:22px}
+.hx-eras::before{content:"";position:absolute;left:6px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--line)}
+.hx-era{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.hx-era::before{content:"";position:absolute;left:-23px;top:26px;width:15px;height:15px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px var(--bg)}
+.hx-era{overflow:visible}
+.hx-eh{padding:20px 22px 16px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 55%,#0a1226));color:#fff;border-radius:16px 16px 0 0}
+.hx-era.dark .hx-eh{background:repeating-linear-gradient(135deg,#2b3142 0 12px,#232838 12px 24px)}
+.hx-n{font:700 13px "Barlow Condensed";letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.hx-eh h3{font:italic 800 clamp(34px,5vw,48px)/1 "Barlow Condensed";text-transform:uppercase;margin:2px 0 10px}
+.hx-who{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.hx-who .chip{background:#ffffff26;color:#fff;border-color:#ffffff40}.hx-who .chip small{color:#ffffffcc}
+.hx-when{font:700 16px "Barlow Condensed";letter-spacing:.04em;text-transform:uppercase;opacity:.9}
+.hx-lede{margin:12px 0 0;font-size:17px;font-weight:600;opacity:.95}
+.hx-eb{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;padding:20px 22px 22px}
+.hx-eb p{margin:0 0 12px;line-height:1.6}
+.hx-eb aside{border-left:1px solid var(--line);padding-left:22px}
+.hx-eb h4{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+.hx-eb ul{margin:0;padding-left:18px;line-height:1.55}.hx-eb li{margin-bottom:4px}
+.hx-chs{display:grid;gap:8px;margin-bottom:18px}
+.hx-ch{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:10px;text-align:left;border:0;border-left:5px solid var(--c);background:var(--panel2);border-radius:10px;padding:9px 12px;cursor:pointer}
+.hx-ch b{font:italic 800 24px/1 "Barlow Condensed"}.hx-ch span{font:800 20px/1.1 "Barlow Condensed"}
+.hx-ch small{grid-column:2;color:var(--mute);font-size:13px}.hx-ch.open{border-left-color:var(--line);cursor:default}.hx-ch.open span{color:var(--mute);font-weight:600}
+.hx-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.hx-links a{font:700 15px "Barlow Condensed";letter-spacing:.03em;color:var(--win);text-decoration:none;background:var(--panel2);border-radius:999px;padding:6px 12px}
+.hm{border:0;background:none;padding:0;font:inherit;font-weight:700;color:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:2px;text-underline-offset:3px}
+.hx-legs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.hx-leg{border-top:6px solid var(--c);display:flex;flex-direction:column;scroll-margin-top:130px}
+.hx-leg p{margin:0 0 10px;line-height:1.6}
+.hx-lt{margin-bottom:10px}.hx-lt h3{font-size:30px;font-style:italic;font-weight:800;text-transform:uppercase;margin-top:6px}
+.hx-leg .tag{display:inline-block;font:700 13px "Barlow Condensed";letter-spacing:.06em;background:var(--c);color:#fff;border-radius:6px;padding:2px 8px}
+.hx-lf{margin-top:auto;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.hx-lf b{font:800 18px "Barlow Condensed";text-transform:uppercase;letter-spacing:.02em}.hx-lf span{display:flex;flex-wrap:wrap;gap:6px}
+.hx-fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.hx-f{border-left:5px solid var(--c)}.hx-f small{display:block;font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.hx-f div{display:flex;flex-wrap:wrap;gap:6px}.hx-f p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+@media (max-width:760px){.hx-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hx-eb{grid-template-columns:1fr}.hx-eb aside{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px}.hx-eras{padding-left:16px}.hx-eras::before{left:3px}.hx-era::before{left:-18px}.hx-eh,.hx-eb{padding-inline:16px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -940,7 +980,7 @@ function vActivity(){if(!ACT)return '<div class="wrap band"><p class="tiny">Load
  <div class="row" style="margin:0"><select id="afm"><option value="all">All managers</option>${Object.keys(D.managers).map(m=>`<option value="${m}" ${AF.m===m?'selected':''}>${esc(nm(m))}${mg(m).active?'':' (former)'}</option>`).join('')}</select><select id="afy">${[...Object.keys(D.seasons)].reverse().map(y=>`<option value="${y}" ${String(AF.y||CUR)===y?'selected':''}>${y}</option>`).join('')}<option value="all" ${AF.y==='all'?'selected':''}>All seasons</option></select><span class="tiny">${items.length} item${items.length===1?'':'s'}</span></div></div>
  ${groups.map(g=>`<h3 style="margin:18px 0 8px">${esc(g.d)}</h3><div style="display:grid;gap:8px">${g.xs.map(actRow).join('')}</div>`).join('')||'<p>Nothing matches those filters.</p>'}
  ${items.length>AF.n?`<div class="row" style="margin:16px 0"><button class="btn ghost" id="afmore">Show more</button></div>`:''}</div>`}
-function openMore(){$('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><h2>More</h2></div><div class="sbody"><div class="mgrs">${[['lab','Stats Lab','Luck, report cards, What-If, never-been-done stats'],['trades','Trades & draft','Trade Machine, autopsies, draft room'],['vault','The Vault','Champions, records, rivalries, Wrapped, players'],['rules','Constitution','The league\'s governing charter']].map(([h,t,d])=>`<a class="mcard" href="#${h}" style="--c:#183d8d;text-decoration:none;min-height:110px"><b>${t}</b><small>${d}</small></a>`).join('')}</div></div>`;$('#sheet').classList.add('open')}
+function openMore(){$('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><h2>More</h2></div><div class="sbody"><div class="mgrs">${[['lab','Stats Lab','Luck, report cards, What-If, never-been-done stats'],['trades','Trades & draft','Trade Machine, autopsies, draft room'],['vault','The Vault','Champions, records, rivalries, Wrapped, players'],['history','League History','Commissioners, eras, legends and firsts'],['rules','Constitution','The league\'s governing charter']].map(([h,t,d])=>`<a class="mcard" href="#${h}" style="--c:#183d8d;text-decoration:none;min-height:110px"><b>${t}</b><small>${d}</small></a>`).join('')}</div><p class="tiny nocap" style="text-align:center;margin-top:18px">Wadobakens HQ v2.0</p></div>`;$('#sheet').classList.add('open')}
 
 
 /* ---------- playoffs ---------- */
@@ -1079,9 +1119,111 @@ setInterval(()=>{if(document.visibilityState==='visible'&&D)softRefresh()},5*60*
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- router ---------- */
-const VIEWS={playoffs:vPlayoffs,me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
+const HIST={
+eras:[
+ {name:'The Dark Era',c:'prince',when:'2018 – Nov 2019',ys:[2018],dark:1,
+  lede:'Where it all began. Ten friends, one ESPN league, and almost no rules.',
+  story:['The Wadobakens kicked off in 2018 with ten managers: {alvin}, {barnabas}, {edem}, {kelvin}, {mark}, {mustapha}, {nkunim}, {prince}, {ryan} and {taylor}. {prince} ran the league.',
+   'Year one had no trade reviews, no vetoes and no deadline, and it showed. The league later decided the 2018 title doesn\'t count as a ring, but every game stays in the record books at the points actually scored. {alvin} scored the most points; {barnabas} won the two-week final over him, 301.78 to 268.80.',
+   '2019 brought {derek}, {jordanh} and {robert} into the league. Then, in late November, with the playoffs a few weeks away, the league was deleted.'],
+  changed:['League founded with 10 teams','4-team playoff with two-week rounds (2018)','6-team playoff (2019)'],
+  legends:['call']},
+ {name:'The Restoration',c:'mark',when:'Nov 2019 – 2020',ys:[2019,2020],
+  lede:'The league was gone. Mark brought it back, then won it.',
+  story:['{mark} got ESPN on the phone, had the league restored and took over as commissioner. A few weeks later he won the league\'s first official ring as the 1 seed.',
+   '2020 grew the league to 12 teams and a 7-team playoff. It opened with a sentence handed down for the deletion, and closed with {edem} winning a semifinal by six hundredths of a point on his way to the title.'],
+  changed:['League restored by ESPN','12 teams (2020)','7-team playoff (2020)','The 2020 draft punishment'],
+  legends:['call','sentence','hundredths','papi']},
+ {name:'The Wild Card Era',c:'edem',when:'2021 – Oct 27, 2022',ys:[2021],
+  lede:'Seven seeds, side deals, and a commissioner who walked away.',
+  story:['{edem} took the chair for 2021, the first year of the 17-game NFL season. The regular season grew to 14 weeks, with the playoffs in weeks 15 to 17.',
+   '{barnabas} won it all from the 7 seed after one of the league\'s great soap operas. In 2022, {edem} was 6 and 2 when he stepped away on October 27; {prince} ran his team the rest of the year.'],
+  changed:['14-week regular season, playoffs in weeks 15–17 (2021)'],
+  legends:['clause','walkout']},
+ {name:'The Restoration, Part II',c:'mark',when:'Oct 2022 – 2023',ys:[2022,2023],
+  lede:'Mark takes the chair again, and the league crowns two champions nobody saw coming.',
+  story:['{mark} stepped back in as commissioner when {edem} left in October 2022.',
+   '{kam} made it two straight 7-seed champions, taking down a stranger from Facebook in the final. Then {ike} showed up for one season, won the title and was never seen again. {edem}, {prince} and {diogo} all sat out 2023.'],
+  changed:['Second run as commissioner for Mark'],
+  legends:['stranger','oneandone']},
+ {name:'The Comp Era',c:'barnabas',when:'2024 – Present',ys:[2024,2025,2026],
+  lede:'Real money, real rules, and a league that runs like a league.',
+  story:['{barnabas} took over and the league got serious. FAAB bidding arrived in 2024, the Constitution put every rule in writing, and money on the line made every week matter.',
+   'With help from {zian}, the league got a weekly newsletter in 2025 and its own news videos in 2026. 2026 also brought the sportsbook, this app and the first season awards. {edem}, {prince} and {diogo} all came back in 2024, and {zian} became the league\'s first dynasty.'],
+  changed:['FAAB bidding (2024)','The Constitution','Weekly newsletter (2025)','News videos (2026)','Sportsbook, Wadobakens HQ and season awards (2026)'],
+  legends:['walkout','b2b']}],
+legends:{
+ call:{t:'The Phone Call',y:'2019',who:['mark','prince'],
+  s:['Late in November 2019, weeks before the playoffs, the league was deleted. Two seasons of history could have ended right there.',
+   '{mark} called ESPN, got the league restored and became commissioner. Then he went out and won it: the 1 seed at 9 and 4, he beat {barnabas} 157.02 to 133.08 in the final. The league\'s first official ring went to the man who saved the league.'],
+  f:'First official champion · 2019'},
+ sentence:{t:'The Sentence',y:'2020',who:['prince'],
+  s:['Deleting the league came with a punishment. For the 2020 draft, {prince} was ordered to burn his early picks on players who were out of the NFL.',
+   'Colin Kaepernick in round 2. Mike Nugent in round 3. Jamaal Charles in round 4. Not one of them played a snap that year, and {prince} went 5 and 8.'],
+  f:'3 picks, 0 points'},
+ hundredths:{t:'Six Hundredths',y:'2020',who:['edem','robertg'],
+  s:['The 2020 semifinal between {edem} and {robertg} came down to the decimals. Final score: 132.52 to 132.46.',
+   'It\'s still the closest playoff game in league history. {edem} rode it all the way to the title, beating {steve} 159.68 to 126.20 the next week.'],
+  f:'Won by 0.06'},
+ papi:{t:'Papí\'s Rookie Run',y:'2020',who:['steve','barnabas'],
+  s:['{steve} didn\'t watch American football. He was a La Liga man, FC Barcelona to the core, and he groaned every time the conversation turned to the NFL, which was basically any time {barnabas} was around.',
+   'The league talked him into joining in 2020 anyway. He learned the game on the fly, snuck in as the 7 seed at 6 and 7, then knocked out the 2 seed {jordanh} and the 3 seed {mark} to reach the final on his first try. It\'s remembered as one of the best rookie seasons the league has seen, second only to {zian}\'s.'],
+  f:'7 seed to the final as a rookie'},
+ clause:{t:'The Handshake Clause',y:'2021',who:['barnabas','prince'],
+  s:['In 2021, {barnabas} stepped away from the league for a while and stopped touching his app. Before he went, he traded a star to {prince}, who was having the season of his life. {prince} finished 10 and 4 with the 1 seed, and the league was proud of the underdog.',
+   'Then {barnabas} came back and wanted his player back. That\'s when the side deal came out: the trade had a clause sending the player back whenever {barnabas} returned. The league wouldn\'t force the reversal, but {prince} eventually gave in.',
+   '{barnabas} slipped into the playoffs as the 7 seed at 7 and 7, beat {amadi} and {alvin}, then met {prince} in the final and won 135.18 to 128.06. One of the most painful finals in league history.'],
+  f:'7 seed beats the 1 seed'},
+ walkout:{t:'The Walkout and the Return',y:'2022 & 2024',who:['edem','prince'],
+  s:['{edem} was 6 and 2 in 2022 when disagreements over the league came to a head. On October 27 he left, and {prince} took over his team for the rest of the season.',
+   'He sat out 2023 and came back in 2024 as a 5 seed. He beat {don}, edged the 1 seed {phil} by 1.24 in the semifinal and made the championship, where a rookie named {zian} was waiting.'],
+  f:'Left at 6–2, returned to the final'},
+ stranger:{t:'The Stranger From Facebook',y:'2022',who:['jorge','kam'],
+  s:['Nobody really knew {jorge}. He found the league through Facebook in 2022 and turned into a super stud overnight: 11 and 3, the 1 seed, and a league-best 1,869.18 points.',
+   'In the final he ran into {kam}, a 7 seed at 7 and 7, and lost 128.30 to 83.90. {jorge} never played another season. One year, one bye, one runner-up finish, and a lot of questions.'],
+  f:'One and done'},
+ oneandone:{t:'One Season, One Ring',y:'2023',who:['ike'],
+  s:['{ike} joined in 2023, went 9 and 5 for the 2 seed, then beat {nkunim}, {alvin} and the 1 seed {robertg} 97.98 to 90.30 for the title.',
+   'Then he left. Plenty of managers have come and gone, but {ike} is the only one to play a single season and leave with a ring.'],
+  f:'The only one-season champion'},
+ b2b:{t:'Back to Back',y:'2024–25',who:['zian'],
+  s:['{zian} joined in 2024, led the league in points as a rookie and beat {edem} 166.82 to 158.34 for the title.',
+   'In 2025 he did it again from the 5 seed. He survived {diogo} by 0.44 in round one, beat the 1 seed {mark}, then took down {nkunim} 120.18 to 110.90. The first back-to-back champion, and the first manager with two official rings.'],
+  f:'First back-to-back champion'}},
+firsts:[
+ ['First Official Champion','mark','2019, weeks after restoring the league'],
+ ['First Back-to-Back','zian','2024 and 2025'],
+ ['First Two-Time Champion','zian','Two official rings'],
+ ['Only One-Season Champion','ike','2023, then gone'],
+ ['Only Commissioner Champion','mark','Won the 2019 title while running the league'],
+ ['Rookie Champions','ike,zian','Back to back, 2023 and 2024'],
+ ['7-Seed Champions','barnabas,kam','2021 and 2022, both at .500'],
+ ['Closest Playoff Game','edem,robertg','0.06 points, 2020 semifinal'],
+ ['Biggest Playoff Blowout','don,prince','72.84 points, 2025 first round'],
+ ['Iron Men','nkunim,mark,barnabas','Every season since 2018']],
+comm:{2018:'prince',2019:'mark',2020:'mark',2021:'edem',2022:'mark',2023:'mark',2024:'barnabas',2025:'barnabas',2026:'barnabas'}};
+const hx=s=>esc(s).replace(/\{(\w+)\}/g,(_,m)=>D.managers[m]?`<button class="hm" data-m="${m}" style="--c:${col(m)}">${esc(nm(m))}</button>`:m);
+const hchips=ms=>ms.map(m=>chip(m)).join('');
+function vHistory(){const H=HIST,ys=Object.keys(D.seasons),done=ys.filter(y=>D.seasons[y].done);
+ const comms=[...new Set(Object.values(H.comm))];
+ const champ=y=>{const s=D.seasons[y];if(!s||!s.done)return `<div class="hx-ch open"><b>${y}</b><span>In progress</span></div>`;
+  return `<button class="hx-ch" data-m="${s.champ}" style="--c:${col(s.champ)}"><b>${y}${s.unofficial?'*':''}</b><span>${esc(nm(s.champ))}</span>${s.fg?`<small>${f2(s.fg.cp)}–${f2(s.fg.op)} over ${esc(nm(s.fg.o))}</small>`:''}${s.unofficial?'<small>Unofficial, no ring</small>':''}</button>`};
+ const eras=H.eras.map((e,i)=>`<article class="hx-era${e.dark?' dark':''}" style="--c:${col(e.c)}"><div class="hx-eh"><span class="hx-n">Era ${i+1}</span><h3>${esc(e.name)}</h3><div class="hx-who">${chip(e.c,'Commissioner')}<span class="hx-when">${esc(e.when)}</span></div><p class="hx-lede">${esc(e.lede)}</p></div>
+  <div class="hx-eb"><div>${e.story.map(p=>`<p>${hx(p)}</p>`).join('')}${e.legends.length?`<div class="hx-links">${e.legends.map(k=>`<a href="#" data-jump-to="hl-${k}">${esc(H.legends[k].t)} →</a>`).join('')}</div>`:''}</div>
+  <aside><h4>Champions Crowned</h4><div class="hx-chs">${e.ys.map(String).map(champ).join('')}</div><h4>What Changed</h4><ul>${e.changed.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></aside></div></article>`).join('');
+ const legends=Object.entries(H.legends).map(([k,L])=>`<article class="card hx-leg" id="hl-${k}" style="--c:${col(L.who[0])}"><div class="hx-lt"><span class="tag">${esc(L.y)}</span><h3>${esc(L.t)}</h3></div>${L.s.map(p=>`<p>${hx(p)}</p>`).join('')}<div class="hx-lf"><b>${esc(L.f)}</b><span>${hchips(L.who)}</span></div></article>`).join('');
+ const firsts=H.firsts.map(([t,ms,d])=>`<div class="card hx-f" style="--c:${col(ms.split(',')[0])}"><small>${esc(t)}</small><div>${hchips(ms.split(','))}</div><p>${esc(d)}</p></div>`).join('');
+ const roll=done.slice().reverse().map(y=>{const s=D.seasons[y];return `<tr><td class="num">${y}${s.unofficial?'*':''}</td><td>${chip(s.champ)}</td><td class="n">${s.cseed?'#'+s.cseed:'—'}</td><td class="n">${s.fg?f2(s.fg.cp)+'–'+f2(s.fg.op):'—'}</td><td>${s.fg?chip(s.fg.o):'—'}</td><td class="hide-s">${chip(H.comm[y])}</td></tr>`}).join('');
+ return `<div class="wrap band hx-hero"><div class="row"><img src="logo-560.png" alt="Wadobakens crest" style="width:96px"><div><h1>League History</h1><p class="sub">Every era, every champion and the stories the league still tells. Founded ${D.meta.founded}.</p></div></div>
+ <div class="hx-stats"><div><b>${ys.length}</b><small>Seasons</small></div><div><b>${Object.keys(D.managers).length}</b><small>Managers</small></div><div><b>${comms.length}</b><small>Commissioners</small></div><div><b>${done.length-1}</b><small>Official Rings</small></div><div><b>${D.meta.ngames}</b><small>Games</small></div><div><b>${D.meta.ntrades}</b><small>Trades</small></div></div></div>
+ <div class="wrap"><section class="sec" id="eras"><h2>The Eras</h2><p class="sub">Five eras, four commissioners. Each one left the league a little different than it found it.</p><div class="hx-eras">${eras}</div></section>
+ <section class="sec" id="legends"><h2>Legends</h2><p class="sub">The stories that get retold every draft night.</p><div class="hx-legs">${legends}</div></section>
+ <section class="sec" id="firsts"><h2>Firsts &amp; Onlys</h2><p class="sub">Things that have happened exactly once, or never before.</p><div class="hx-fs">${firsts}</div></section>
+ <section class="sec" id="roll"><h2>Roll of Champions</h2><p class="sub">Every title game, and who was running the league at the time.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Champion</th><th class="n">Seed</th><th class="n">Final</th><th>Runner-Up</th><th class="hide-s">Commissioner</th></tr></thead><tbody>${roll}</tbody></table></div><p class="tiny">*2018 is the Dark Era season: the games count, the title doesn't.</p></section></div>`}
+
+const VIEWS={history:vHistory,playoffs:vPlayoffs,me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
 function render(){let h=(location.hash||(S.me?'#me':'#live')).slice(1);let mm=null;if(h.startsWith('m-')){mm=h.slice(2);h='vault'}if(!VIEWS[h])h=S.me?'me':'live';
- document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules'].includes(h));
+ document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules','history'].includes(h));
  if(h==='activity'&&!ACT)loadActivity().then(()=>{if((location.hash||'').slice(1)==='activity')rerender()});if(h==='rules'&&!CONST)fetch('constitution.json').then(r=>r.json()).then(c=>{CONST=c;rerender()}).catch(()=>{});
  $('#view').innerHTML=VIEWS[h]();if(h==='vault')loadPlayers().then(()=>{const l=$('#plist');if(l)l.innerHTML=playerResults($('#pq')?.value||'')});document.querySelectorAll('.share').forEach(b=>b.style.display='');buildJump();if(mm&&D.careers[mm])openCard(mm)}
 function rerender(){const y=scrollY;render();scrollTo(0,y)}
