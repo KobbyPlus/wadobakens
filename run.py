@@ -39,6 +39,7 @@ def update_once():
     sh([sys.executable, 'engine.py', 'data/raw.json', stamp])
     for f in ('site.json', 'players.json', 'activity.json'):
         shutil.copy(f'data/{f}', f"site/{'data.json' if f == 'site.json' else f}")
+    shutil.copytree('data/rosters', 'site/rosters', dirs_exist_ok=True)
     publish(stamp)
 
 

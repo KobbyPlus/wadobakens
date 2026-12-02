@@ -1099,6 +1099,28 @@ for t in trades:
 feed.sort(key=lambda r: -(r[0] or 0))
 json.dump(feed, open('data/activity.json', 'w'), separators=(',', ':'))
 
+# =================== WEEKLY ROSTERS (profile Roster tab) ===================
+# One file per season, loaded on demand: every team's lineup every week, keyed by who ran the team that week.
+import os
+os.makedirs('data/rosters', exist_ok=True)
+res_by = {(r['y'], r['wk'], r['m']): r for r in tw}
+for y in years:
+    yi = int(y); S = seasons[yi]; t2m = S['tid2m']; s_ = RAW[y]['settings']
+    sp2mp = {sp: int(k) for k, v in s_['mp'].items() for sp in v}
+    P_, W_ = {}, {}
+    for sp in sorted(int(k) for k in RAW[y]['lu']):
+        for tid, ents in RAW[y]['lu'][str(sp)].items():
+            tid = int(tid); m = own(yi, tid, sp, t2m)
+            if not m: continue
+            for e_ in ents:
+                if e_[1] not in P_:
+                    v = players.get(e_[1]) or [pname(e_[1]), 0, 0]
+                    P_[e_[1]] = [v[0] or pname(e_[1]), POS.get(v[1], '?'), PRO.get(v[2], '') if yi == int(CUR) else '']
+            r = res_by.get((yi, sp2mp.get(sp, sp), m))
+            W_.setdefault(sp, {})[m] = dict(e=[[e_[0], e_[1], e_[2], e_[3]] for e_ in ents],
+                                            **({} if not r else dict(o=r['o'], p=r['p'], op=r['op'], r=r['res'], t=r['t'], span=r.get('span', 1))))
+    json.dump(dict(P=P_, W=W_, live=S['live'], reg=S['reg']), open(f'data/rosters/{yi}.json', 'w'), separators=(',', ':'))
+
 
 # =================== PLAYOFF BRACKETS ===================
 brackets = {}
