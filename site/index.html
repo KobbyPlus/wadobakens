@@ -1204,7 +1204,7 @@ firsts:[
 comm:{2018:'prince',2019:'mark',2020:'mark',2021:'edem',2022:'mark',2023:'mark',2024:'barnabas',2025:'barnabas',2026:'barnabas'}};
 const hx=s=>esc(s).replace(/\{(\w+)\}/g,(_,m)=>D.managers[m]?`<button class="hm" data-m="${m}" style="--c:${col(m)}">${esc(nm(m))}</button>`:m);
 const hchips=ms=>ms.map(m=>chip(m)).join('');
-function vHistory(){const H=HIST,ys=Object.keys(D.seasons),done=ys.filter(y=>D.seasons[y].done);
+function vHistory(){const H=HIST,ys=Object.keys(D.seasons),done=ys.filter(y=>D.seasons[y].done);ys.forEach(y=>{if(!H.comm[y])H.comm[y]=D.meta.commish});const last=H.eras[H.eras.length-1];ys.map(Number).forEach(y=>{if(y>last.ys[0]&&!last.ys.includes(y))last.ys.push(y)});
  const comms=[...new Set(Object.values(H.comm))];
  const champ=y=>{const s=D.seasons[y];if(!s||!s.done)return `<div class="hx-ch open"><b>${y}</b><span>In progress</span></div>`;
   return `<button class="hx-ch" data-m="${s.champ}" style="--c:${col(s.champ)}"><b>${y}${s.unofficial?'*':''}</b><span>${esc(nm(s.champ))}</span>${s.fg?`<small>${f2(s.fg.cp)}–${f2(s.fg.op)} over ${esc(nm(s.fg.o))}</small>`:''}${s.unofficial?'<small>Unofficial, no ring</small>':''}</button>`};
