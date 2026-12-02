@@ -357,6 +357,9 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
 .hx-f{border-left:5px solid var(--c)}.hx-f small{display:block;font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
 .hx-f div{display:flex;flex-wrap:wrap;gap:6px}.hx-f p{margin:8px 0 0;font-size:14px;color:var(--mute)}
 @media (max-width:760px){.hx-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.hx-eb{grid-template-columns:1fr}.hx-eb aside{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:16px}.hx-eras{padding-left:16px}.hx-eras::before{left:3px}.hx-era::before{left:-18px}.hx-eh,.hx-eb{padding-inline:16px}}
+
+/* Mouse and trackpad: show every pill instead of hiding some off the edge */
+@media (hover:hover) and (pointer:fine){.pseg,.seg.scrollx{flex-wrap:wrap;overflow-x:visible}.jumpbar:hover,.tabs:hover{scrollbar-width:thin}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -1255,6 +1258,11 @@ function vHistory(){const H=HIST,F=histFacts(),ys=F.ys.map(String),done=ys.filte
  <section class="sec" id="legends"><h2>Legends</h2><p class="sub">The stories that get retold every draft night.</p><div class="hx-legs">${legends}</div></section>
  <section class="sec" id="firsts"><h2>Firsts &amp; Onlys</h2><p class="sub">Things that have happened exactly once, or never before. These update themselves when a record falls.</p><div class="hx-fs">${firsts}</div></section>
  <section class="sec" id="roll"><h2>Roll of Champions</h2><p class="sub">Every title game, and who was running the league at the time.</p><div class="scroll"><table><thead><tr><th>Year</th><th>Champion</th><th class="n">Seed</th><th class="n">Final</th><th>Runner-Up</th><th class="hide-s">Commissioner</th></tr></thead><tbody>${roll}</tbody></table></div><p class="tiny">*2018 is the Dark Era season: the games count, the title doesn't.</p></section></div>`}
+// Mouse wheel scrolls sideways rows (section bar, top tabs) on computers
+document.addEventListener('wheel',e=>{if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ for(let n=e.target;n&&n!==document.body;n=n.parentElement){if(n.scrollWidth>n.clientWidth+2){const ox=getComputedStyle(n).overflowX;if(ox==='auto'||ox==='scroll'){
+  const max=n.scrollWidth-n.clientWidth;if((e.deltaY<0&&n.scrollLeft>0)||(e.deltaY>0&&n.scrollLeft<max-1)){n.scrollLeft+=e.deltaY;e.preventDefault()}return}}}},{passive:false});
+
 const VIEWS={history:vHistory,playoffs:vPlayoffs,me:vMe,live:vLive,activity:vActivity,rules:vRules,league:vLeague,lab:vLab,trades:vTrades,vault:vVault};
 function render(){let h=(location.hash||(S.me?'#me':'#live')).slice(1);let mm=null;if(h.startsWith('m-')){mm=h.slice(2);h='vault'}if(!VIEWS[h])h=S.me?'me':'live';
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules','history'].includes(h));
