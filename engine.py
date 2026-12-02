@@ -1189,7 +1189,66 @@ for yi, Sx in seasons.items():
 luck = {y: {a['m']: dict(luck=a['luck'], xw=a['xw'], w=a['w'], l=a['l'], apw=a['apw'], apl=a['apl'],
                          med=[a['medw'], a['medl']], opa=a['opa']) for a in s['table']} for y, s in season_out.items()}
 
-out = dict(brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish='barnabas', buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
+# =================== SEASON AWARDS (2026 on) ===================
+# Offensive POY: most regular-season points. Defensive POY: fewest points allowed. Most Improved: a formula
+# against your last season played. MVP: a composite score; the top 3 go to a league vote (Supabase).
+AWARDS_FROM = 2026
+def awards_for(yi):
+    S = seasons[yi]; reg = S['reg']; done_w = min(S['complete'], reg)
+    if done_w < 1: return None
+    need = 10 if done_w >= reg else max(1, int(done_w * 10 / reg))
+    R = defaultdict(list)
+    for r in tw:
+        if r['y'] == yi and r['t'] == 'R' and not r['void'] and r['wk'] <= done_w: R[r['m']].append(r)
+    elig = [m for m, rs in R.items() if len(rs) >= need]
+    if len(elig) < 3: return None
+    def rec(rs): return sum(r['res'] == 'W' for r in rs) + 0.5 * sum(r['res'] == 'T' for r in rs), len(rs)
+    stats = {}
+    for m in elig:
+        rs = R[m]; w, n = rec(rs)
+        apw = sum(r.get('apw', 0) for r in rs); apl = sum(r.get('apl', 0) for r in rs)
+        opt = sum(r['opt'] for r in rs); close = [r for r in rs if abs(r['p'] - r['op']) < 10]
+        cw = sum(r['res'] == 'W' for r in close)
+        acq = pickup_pts[(yi, m)] + sum((t.get('sa') or 0) if t['a'] == m else (t.get('sb') or 0) for t in trades if t['y'] == yi and m in (t['a'], t['b']))
+        stats[m] = dict(g=n, w=sum(r['res'] == 'W' for r in rs), l=sum(r['res'] == 'L' for r in rs), t=sum(r['res'] == 'T' for r in rs),
+                        pf=r2(sum(r['p'] for r in rs)), pa=r2(sum(r['op'] for r in rs)), win=w / n, ap=apw / max(1, apw + apl),
+                        eff=sum(r['p'] for r in rs) / opt if opt else 1, clutch=(cw + 1) / (len(close) + 2), cl=f"{cw}-{len(close) - cw}",
+                        acq=r2(acq), floor=sorted(r['p'] for r in rs)[len(rs) // 4], hi=max(r['p'] for r in rs))
+    out_ = dict(y=yi, final=done_w >= reg, through=done_w, need=need)
+    opo = sorted(elig, key=lambda m: (-stats[m]['pf'], -stats[m]['hi']))
+    out_['opoy'] = [dict(m=m, v=stats[m]['pf'], g=stats[m]['g']) for m in opo[:5]]
+    dpo = sorted(elig, key=lambda m: (stats[m]['pa'], -stats[m]['pf']))
+    out_['dpoy'] = [dict(m=m, v=stats[m]['pa'], g=stats[m]['g']) for m in dpo[:5]]
+    # Most Improved: 2/3 change in all-play %, 1/3 change in win %, vs your last season played; needs a winning record now
+    mip = []
+    for m in elig:
+        prev = [y for y in season_out if y < yi and any(x['m'] == m for x in season_out[y]['table'])]
+        if not prev: continue
+        py = max(prev); P = [r for r in tw if r['y'] == py and r['m'] == m and r['t'] == 'R' and not r['void']]
+        if len(P) < 6: continue
+        pw, pn = rec(P); papw = sum(r.get('apw', 0) for r in P); papl = sum(r.get('apl', 0) for r in P)
+        pap = papw / max(1, papw + papl); s_ = stats[m]
+        if s_['w'] <= s_['l']: continue
+        score = (2 / 3) * (s_['ap'] - pap) + (1 / 3) * (s_['win'] - pw / pn)
+        mip.append(dict(m=m, v=round(score * 100, 1), py=py, pap=round(pap * 100, 1), ap=round(s_['ap'] * 100, 1),
+                        prec=f"{sum(r['res'] == 'W' for r in P)}-{sum(r['res'] == 'L' for r in P)}", rec=f"{s_['w']}-{s_['l']}"))
+    out_['mip'] = sorted(mip, key=lambda x: -x['v'])[:5]
+    # MVP score: each part ranked against the field, weighted
+    W = dict(win=.25, ap=.20, eff=.15, clutch=.15, acq=.15, floor=.10)  # floor: your bad weeks (25th percentile score)
+    pr = {}
+    for k in W:
+        order = sorted(elig, key=lambda m: stats[m][k], reverse=True)
+        n_ = len(order) - 1 or 1
+        pr[k] = {m: 1 - i / n_ for i, m in enumerate(order)}
+    mvp = sorted(elig, key=lambda m: -sum(W[k] * pr[k][m] for k in W))
+    out_['mvp'] = [dict(m=m, v=round(100 * sum(W[k] * pr[k][m] for k in W), 1), parts={k: round(100 * pr[k][m]) for k in W},
+                        rec=f"{stats[m]['w']}-{stats[m]['l']}" + (f"-{stats[m]['t']}" if stats[m]['t'] else ''), ap=round(stats[m]['ap'] * 100, 1),
+                        eff=round(stats[m]['eff'] * 100, 1), cl=stats[m]['cl'], acq=stats[m]['acq'], floor=r2(stats[m]['floor'])) for m in mvp]
+    out_['weights'] = W
+    return out_
+awards = {y: a_ for y in sorted(seasons) if y >= AWARDS_FROM and (a_ := awards_for(y))}
+
+out = dict(awards=awards, brackets=brackets, whatif=whatif, wrapped=wrapped, faab=dict(spent=faab, bids=cur_bids), weird=weird, timeline=timeline, remember=remember, lost=LOST, meta=dict(commish='barnabas', buyin=50, nicks={'steve': 'Papí'}, league=RAW[CUR]['name'].strip(), since=int(years[0]), founded=2018, updated=UPDATED, cur=int(CUR), me='edem',
                      votes=dict(blocked=blocked, veto=vote['TRADE_VETO'], uphold=vote['TRADE_UPHOLD'], declined=vote['TRADE_DECLINE']),
                      ngames=len(games), ntrades=len(trades)),
            managers={k: dict(name=v['name'], full=v['full'], active=v['active'], color=v['color'], seasons=v['seasons']) for k, v in M.items()},

@@ -64,6 +64,20 @@ def from_site_data(path='data/site.json'):
                     queue('final', f'{emoji} Week {L["wk"]} final', f'You {verb} {nm(op)}, {mp:.2f} to {opp:.2f}.', SITE + '#me',
                           target=me, dedupe=f'final:{key}:{me}')
             new_state['final_wk'] = key
+    # Season awards: when the regular season ends, announce them and open MVP voting (closes Thursday 8 PM ET).
+    A = (d.get('awards') or {}).get(str(cur))
+    if A and A.get('final') and A.get('mvp'):
+        import datetime as dt
+        from zoneinfo import ZoneInfo
+        et = ZoneInfo('America/New_York'); now = dt.datetime.now(et)
+        thu = now + dt.timedelta(days=(3 - now.weekday()) % 7)
+        close = thu.replace(hour=20, minute=0, second=0, microsecond=0)
+        if close <= now: close += dt.timedelta(days=7)
+        fin = [x['m'] for x in A['mvp'][:3]]
+        rpc('mvp_auto_open', p_season=cur, p_finalists=fin, p_close=close.isoformat())
+        o, dp, mi = A['opoy'][0], A['dpoy'][0], (A.get('mip') or [None])[0]
+        body = f"Offensive POY: {nm(o['m'])}. Defensive POY: {nm(dp['m'])}." + (f" Most Improved: {nm(mi['m'])}." if mi else '') + " MVP voting is open."
+        queue('awards', f'🏆 The {cur} awards are in', body, SITE + '#league', dedupe=f'awards-final-{cur}')
     rpc('push_done', ids=[], dead=[], st=new_state)
 
 
@@ -79,7 +93,7 @@ def tick():
         for s in w['subs']:
             if s['endpoint'] in dead: continue
             if q['target'] and s.get('m') != q['target']: continue
-            if q['topic'] != 'test' and q['topic'] not in (s.get('topics') or []): continue
+            if q['topic'] not in ('test', 'awards') and q['topic'] not in (s.get('topics') or []): continue
             try:
                 webpush(subscription_info=dict(endpoint=s['endpoint'], keys=dict(p256dh=s['p256dh'], auth=s['auth'])),
                         data=payload, vapid_private_key=KEY, vapid_claims={'sub': 'mailto:KobbyPlus@users.noreply.github.com'},

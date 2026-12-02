@@ -290,6 +290,29 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
 .sec>.sub{margin-bottom:18px;max-width:62ch}
 @media(max-width:700px){.sec{padding-block:28px 24px}.card{padding:16px}}
 .afbar{position:sticky;top:var(--jt,0px);z-index:15;background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);padding:10px 0;margin:0 0 10px;border-bottom:1px solid var(--line)}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.award{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 14px 12px;display:grid;gap:8px;align-content:start}
+.award.mvp{grid-column:1/-1;background:linear-gradient(160deg,color-mix(in srgb,#ffd21f 14%,var(--panel)),var(--panel))}
+.award .award.mvp{grid-column:auto;background:var(--bg)}
+.award.won{border-top:6px solid var(--c)}
+.aw-h{display:flex;gap:10px;align-items:flex-start}.aw-h b{font:800 20px/1.1 "Barlow Condensed",sans-serif;display:block}.aw-h small{color:var(--mute);font-size:12.5px;line-height:1.35;display:block;margin-top:2px}
+.aw-i{font-size:28px;line-height:1}
+.aw-r{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;padding:5px 0;border-top:1px solid var(--line)}.aw-r.lead .aw-v{font-weight:800;font-size:18px}
+.aw-n{font:800 14px "Barlow Condensed",sans-serif;color:var(--mute);text-align:center}
+.aw-win{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.aw-win .num{font-weight:800;font-size:18px}
+.mvpb{display:grid;gap:2px}.mvpr{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.mvpr.fin .aw-n{color:#c99a00}
+.mvpparts{grid-column:2;display:grid;grid-template-columns:repeat(6,1fr);gap:5px}@media(max-width:560px){.mvpparts{grid-template-columns:repeat(3,1fr);row-gap:6px}}.mvpparts span{display:block;min-width:0}.mvpparts i{display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,#2f7bff,#19c37d)}.mvpparts small{display:block;font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.finals{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.final{border:1px solid var(--line);border-left:6px solid var(--c);border-radius:12px;padding:8px;display:grid;gap:6px;background:var(--bg)}.final .mvpparts{grid-column:auto}
+.ballot{border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:4px}
+.reveal{position:fixed;inset:0;z-index:90;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--c) 55%,#000),#05070f 72%);color:#fff;opacity:0;transition:opacity .5s}
+.reveal.go{opacity:1}.rv-in{text-align:center;padding:24px;max-width:560px}.rv-k{font:700 15px "Barlow Condensed",sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.8;margin:0}.rv-t{font-size:40px;margin:4px 0 18px;color:#fff}
+.rv-drum{display:flex;flex-direction:column;gap:6px;font:italic 800 30px "Barlow Condensed",sans-serif}.rv-drum span{opacity:0;animation:rvfade 3s ease forwards}.rv-drum span:nth-child(2){animation-delay:.25s}.rv-drum span:nth-child(3){animation-delay:.5s}
+@keyframes rvfade{0%{opacity:0;transform:translateY(10px)}25%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.rv-w{display:none}.reveal.done .rv-drum{display:none}.reveal.done .rv-w{display:block;animation:rvpop .7s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes rvpop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+.rv-crown{font-size:64px}.rv-w h1{font-size:76px;margin:4px 0;color:#ffd21f}
+.tcase{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.troph{display:grid;justify-items:center;gap:2px;min-width:96px;padding:10px 8px;border-radius:14px;border:1px solid color-mix(in srgb,#ffd21f 50%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,#ffd21f 18%,var(--panel)),var(--panel));color:var(--ink);cursor:default}.troph span{font-size:26px}.troph b{font:800 14px "Barlow Condensed",sans-serif}.troph small{color:var(--mute)}
+.mvpban{display:flex;gap:12px;align-items:center;margin-top:14px;text-decoration:none;color:var(--ink);border-left:8px solid #ffd21f}.mvpban b{display:block;font:800 18px "Barlow Condensed",sans-serif}.mvpban small{color:var(--mute)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -430,7 +453,7 @@ function ledgerCards(L){if(!L)return '';const c=[];
 function vLive(){const L=C.ledger[C.ledger.length-1],P=S.paths[S.focus],mc=S.mc[S.focus];
  return `<div class="field band"><div class="wrap hero"><div><h1>The race for ${C.po}</h1><p class="sub">Week ${C.live} is live · ${C.reg-C.week} regular-season weeks left including this one</p><div style="margin-top:16px">${raceBoard()}</div></div>
  <div><h2 style="margin-bottom:10px">Week ${C.live} scoreboard</h2><div class="grid2" style="grid-template-columns:minmax(0,1fr)">${C.livegames.map(gameCard).join('')}</div><p class="tiny">Scores as of ${esc(D.meta.updated)}. Live win chances use each starter's projection for what's left.</p></div></div></div>
- <div class="wrap">${annBanner()}${propsBlock()}${sec('path',`${esc(nm(S.focus))}'s path`,`Viewing as ${focusSel()} · change it to see anyone's math`,`<div class="pathcard" style="--c:${col(S.focus)}"><h3><span>${esc(tname(CUR,S.focus))}</span><span class="pill y">${pc(mc.po)} playoffs · ${pc(mc.one)} #1 seed</span></h3>
+ <div class="wrap">${annBanner()}${mvpBanner()}${propsBlock()}${sec('path',`${esc(nm(S.focus))}'s path`,`Viewing as ${focusSel()} · change it to see anyone's math`,`<div class="pathcard" style="--c:${col(S.focus)}"><h3><span>${esc(tname(CUR,S.focus))}</span><span class="pill y">${pc(mc.po)} playoffs · ${pc(mc.one)} #1 seed</span></h3>
   <b class="k">Playoff path</b><p>${esc(P.po)}</p><b class="k">#1 seed path</b><p>${esc(P.one)}</p>${mc.ifw!=null?`<b class="k">This week matters</b><p>Win in week ${C.live}: ${pc(mc.ifw)} to make the playoffs. Lose: ${pc(mc.ifl)}.</p>`:''}
   <div class="row" style="margin-top:10px"><a class="btn ghost" href="#playoffs" style="text-decoration:none;display:inline-flex;align-items:center">Open the Playoff Machine</a><button class="btn ghost share" data-share="path">Share card</button></div></div>`)}
  ${sec('ledger',`The Ledger · week ${L?L.wk:''}`,'Last week, told honestly',`<div class="row" style="margin-bottom:12px"><button class="btn ghost" data-copy="ledger">Copy for group chat</button></div>`+ledgerCards(L))}${D.weird.fraud.length?sec('fraud','Fraud Watch','Issued without mercy, per the constitution. Good record, bad underlying numbers.',`<div class="ledger">${D.weird.fraud.map(f=>`<div class="card" style="border-top:6px solid #d8302b">${chip(f.m)}<p style="margin-top:8px">#${f.seed} in the standings, #${f.power} in power rankings. ${f.luck>0?`Has won ${f1(f.luck)} more games than their scores deserve.`:''} Against everyone every week, they're at ${pc(f.ap)}.</p></div>`).join('')}</div>`):''}${sec('watch','Record watch','Who is close to league history.',`<div class="ledger">${watch().map(([k,t])=>`<div class="card"><b class="k">${esc(k)}</b><p>${esc(t)}</p></div>`).join('')}</div>`)}</div>`}
@@ -441,7 +464,80 @@ function vLeague(){const T=SO.table.slice().sort((a,b)=>b.w-a.w||b.pf-a.pf);
  const pw=`<div class="scroll"><table><thead><tr><th>Rank</th><th>Team</th><th class="n">Power</th><th>Record</th><th>All-play</th><th>Scoring</th><th>Last 3</th></tr></thead><tbody>${C.power.map((p,k)=>`<tr><td class="num">${k+1}</td><td>${chip(p.m)}</td><td class="n num" style="font-size:22px;font-weight:800">${f1(p.score)}</td>${['recS','apS','ppgS','formS'].map(x=>`<td style="min-width:70px"><div class="bar" style="height:10px;background:var(--panel2)"><i style="width:${p[x]}%;--c:${col(p.m)}"></i></div></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="tiny">Power = 25% record, 30% all-play, 25% points per game, 20% last three weeks. Each piece is scaled 0 to 100 across the league.</p>`;
  return `<div class="wrap" style="padding-top:20px"><h1>${esc(D.meta.league)}</h1><p class="sub">${CUR} season · through week ${C.week} · week ${C.live} in progress</p>
  ${sec('standings','Standings','The thick line is the playoff cut. Luck = actual wins minus the wins you\'d expect from your weekly scores.',stand_)}
- ${sec('power','Power rankings','The table is only part of the story.',pw)}${vOffice()}</div>`}
+ ${sec('power','Power rankings','The table is only part of the story.',pw)}${vAwards()}${vOffice()}</div>`}
+/* ---------- season awards ---------- */
+function trophies(m){const out=[];Object.entries(D.awards||{}).forEach(([y,A])=>{if(!A.final)return;['opoy','dpoy','mip'].forEach(k=>{if((A[k]||[])[0]&&A[k][0].m===m)out.push({y:+y,k})})});
+ Object.entries((LV&&LV.settings)||{}).forEach(([key,v])=>{if(key.startsWith('mvp-')&&v&&v.status==='revealed'&&v.winner===m)out.push({y:+key.slice(4),k:'mvp'})});
+ return out.sort((a,b)=>b.y-a.y||['mvp','opoy','dpoy','mip'].indexOf(a.k)-['mvp','opoy','dpoy','mip'].indexOf(b.k))}
+function officialAwards(){const ys=Object.keys(D.awards||{}).filter(y=>D.awards[y].final).sort((a,b)=>b-a);if(!ys.length)return '';
+ return `<div class="card" style="margin-bottom:14px"><h3>Official awards</h3><div class="scroll"><table><thead><tr><th>Season</th><th>MVP</th><th>Offensive</th><th>Defensive</th><th>Most Improved</th></tr></thead><tbody>${ys.map(y=>{const A=D.awards[y],mv=(LV.settings||{})['mvp-'+y];const c=k=>(A[k]||[])[0]?chip(A[k][0].m):'—';
+  return `<tr><td class="num">${y}</td><td>${mv&&mv.status==='revealed'?chip(mv.winner):'<span class="tiny">Voting</span>'}</td><td>${c('opoy')}</td><td>${c('dpoy')}</td><td>${c('mip')}</td></tr>`}).join('')}</tbody></table></div></div>`}
+function mvpBanner(){const c=LV&&LV.mvp;if(!c||c.status!=='open'||!LV.claim||LV.mvpMine)return '';if(c.close_at&&new Date(c.close_at)<new Date())return '';
+ return `<a class="card mvpban" href="#league" data-goto="awards"><span style="font-size:30px">🗳️</span><span><b>MVP voting is open</b><small>Three finalists, one secret ballot. Tap to vote.</small></span></a>`}
+const AW={opoy:['Offensive Player of the Year','🏈','Most points scored in the regular season.'],dpoy:['Defensive Player of the Year','🛡️','Allowed the fewest points in the league. You had nothing to do with it, but we\'ll allow it.'],mip:['Most Improved Player','📈','Biggest jump from your last season: two thirds how much better you scored against the whole league, one third your record.'],mvp:['Most Valuable Player','👑','Voted on by the league from three finalists.']};
+const MVPP={win:['Winning',25],ap:['Dominance',20],eff:['Efficiency',15],clutch:['Clutch',15],acq:['Decisions',15],floor:['Floor',10]};
+function mvpState(){const A=(D.awards||{})[CUR];const c=LV&&LV.mvp;return {A,c,st:c?c.status:(A&&A.final?'pending':'race')}}
+function awardRace(k,rows,fmt){const top=rows[0];if(!top)return '';
+ return `<div class="award ${k}"><div class="aw-h"><span class="aw-i">${AW[k][1]}</span><div><b>${AW[k][0]}</b><small>${esc(AW[k][2])}</small></div></div>
+ ${rows.slice(0,3).map((r,i)=>`<div class="aw-r${i?'':' lead'}"><span class="aw-n">${i+1}</span>${chip(r.m)}<span class="aw-v num">${fmt(r)}</span></div>`).join('')}</div>`}
+function vAwards(){const {A,c,st}=mvpState();if(!A)return '';const fin=A.final;
+ const head=fin?`The ${CUR} regular season is over. These are locked in.`:`Live races through week ${A.through}. Awards lock when the regular season ends after week ${SO.reg}. ${A.need} games minimum to qualify.`;
+ const o=awardRace('opoy',A.opoy,r=>f1(r.v)),d=awardRace('dpoy',A.dpoy,r=>f1(r.v)),mi=A.mip.length?awardRace('mip',A.mip,r=>`+${f1(r.v)}`):'';
+ return sec('awards','Season awards',head,`<div class="awards">${fin?['opoy','dpoy','mip'].map(k=>awardWinner(k,A)).join(''):o+d+mi}${mvpBlock(A,c,st)}</div>
+ ${!fin&&A.mip.length?`<p class="tiny" style="margin-top:8px">Most Improved compares to your last season played: ${A.mip.slice(0,3).map(r=>`${esc(nm(r.m))} ${r.pap}% → ${r.ap}% against everyone, ${r.prec} → ${r.rec}`).join(' · ')}. You need a winning record this season.</p>`:''}`)}
+function awardWinner(k,A){const r=(A[k]||[])[0];if(!r)return '';const stat=k==='opoy'?`${f1(r.v)} points`:k==='dpoy'?`${f1(r.v)} points allowed`:`${r.pap}% → ${r.ap}% vs everyone · ${r.prec} → ${r.rec}`;
+ return `<div class="award won ${k}" style="--c:${col(r.m)}"><div class="aw-h"><span class="aw-i">${AW[k][1]}</span><div><b>${AW[k][0]}</b><small>${esc(AW[k][2])}</small></div></div><div class="aw-win">${chip(r.m)}<span class="num">${esc(stat)}</span></div><div class="row"><button class="btn ghost" data-awcard="${k}" data-who="${r.m}">Award card</button></div></div>`}
+function mvpParts(r){return `<div class="mvpparts">${Object.entries(MVPP).map(([k,[l]])=>`<span title="${l}"><i style="width:${Math.max(4,r.parts[k])}%"></i><small>${l}</small></span>`).join('')}</div>`}
+function mvpBlock(A,c,st){const L=A.mvp;
+ const board=`<div class="mvpb">${L.slice(0,5).map((r,i)=>`<div class="mvpr${i<3?' fin':''}"><span class="aw-n">${i+1}</span>${chip(r.m,`${r.rec} · score ${f1(r.v)}`)}${mvpParts(r)}</div>`).join('')}</div>`;
+ const how=`<details class="tiny" style="margin-top:8px"><summary>How the MVP score works</summary><p>Each part is ranked against everyone who qualifies, then weighted: ${Object.values(MVPP).map(([l,w])=>`${l} ${w}%`).join(', ')}. Winning is win %. Dominance is your record against every team every week. Efficiency is points scored out of your best possible lineup. Clutch is your record in games decided by less than 10. Decisions is points started from players you picked up or traded for. Floor is how good your bad weeks are. The top 3 become finalists and the league votes: 1st place is worth 3 points, 2nd place 1. Nobody can vote for themselves, and ballots are secret.</p></details>`;
+ let body='';
+ if(st==='race'||st==='pending')body=`<p class="tiny">${st==='race'?'MVP score leaders. The top 3 when the regular season ends become the finalists.':'The regular season is over. Voting opens shortly.'}</p>${board}${how}`;
+ else if(st==='open'||st==='closed'){const fins=c.finalists||[],me=LV.claim,mine=LV.mvpMine,open=st==='open'&&(!c.close_at||new Date(c.close_at)>new Date());
+  const closeTxt=c.close_at?new Date(c.close_at).toLocaleString([],{weekday:'long',hour:'numeric',minute:'2-digit'}):'';
+  body=`<div class="finals">${fins.map(m=>{const r=L.find(x=>x.m===m);return `<div class="final" style="--c:${col(m)}">${chip(m,r?`${r.rec} · score ${f1(r.v)}`:'')}${r?mvpParts(r):''}</div>`}).join('')}</div>
+  <p class="tiny" style="margin-top:8px"><b>${LV.mvpCount||0} of ${SO.table.length}</b> managers have voted.${open&&closeTxt?` Voting closes ${esc(closeTxt)}.`:''} Ballots are secret: nobody can see who voted for whom.</p>
+  ${open?(me?mvpBallot(fins,me,LV.mvpMine):`<p><button class="btn y" id="mebtn2">Sign in to vote</button></p>`):`<p class="tiny"><b>Voting is closed.</b> Waiting on the commissioner's reveal.</p>`}${how}`}
+ else if(st==='revealed'){const w=c.winner,t=c.totals||{};body=`<div class="award won mvp" style="--c:${col(w)}"><div class="aw-win">${chip(w)}<span class="num">${(t[w]||{}).pts||0} points</span></div>
+  <p class="tiny">${(c.finalists||[]).map(m=>`${esc(nm(m))} ${(t[m]||{}).pts||0} pts (${(t[m]||{}).firsts||0} first-place)`).join(' · ')} · ${c.voters||0} voters. 1st place = 3 points, 2nd = 1.</p>
+  <div class="row"><button class="btn y" data-awcard="mvp" data-who="${w}">Award card</button><button class="btn ghost" id="mvpreplay">Replay the reveal</button></div></div>`}
+ return `<div class="award mvp"><div class="aw-h"><span class="aw-i">${AW.mvp[1]}</span><div><b>${AW.mvp[0]}</b><small>${st==='open'?'Voting is open':st==='closed'?'The votes are in':st==='revealed'?'Your MVP':'The race'}</small></div></div>${body}</div>`}
+function mvpBallot(fins,me,mine){const opts=fins.filter(m=>m!==me),two=opts.length>1;
+ return `<div class="ballot"><p><b>${mine?'Your ballot (you can change it until voting closes)':'Your ballot'}</b>${fins.includes(me)?' <span class="tiny">You\'re a finalist, so you rank the other two.</span>':''}</p>
+ <label class="tiny">1st place (3 points)</label><div class="seg">${opts.map(m=>`<button data-mv1="${m}" aria-pressed="${(S.mv1||mine&&mine.first)===m}">${esc(nm(m))}</button>`).join('')}</div>
+ ${two?`<label class="tiny">2nd place (1 point)</label><div class="seg">${opts.map(m=>`<button data-mv2="${m}" aria-pressed="${(S.mv2||mine&&mine.second)===m}">${esc(nm(m))}</button>`).join('')}</div>`:''}
+ <div class="row"><button class="btn y" id="mvpcast">${mine?'Update my vote':'Cast my vote'}</button><span class="tiny" id="mvpmsg">${mine?'✓ Your vote is in.':''}</span></div></div>`}
+async function mvpCast(){const mine=LV.mvpMine||{},f=S.mv1||mine.first,sc=S.mv2||mine.second;const m=$('#mvpmsg');
+ if(!f){m.textContent='Pick your 1st place.';return}if(sc&&sc===f){m.textContent='Your 2nd place has to be someone else.';return}
+ const {error}=await SB.rpc('mvp_vote',{p_season:CUR,p_first:f,p_second:sc||null});if(error){m.textContent=error.message;return}
+ S.mv1=S.mv2=null;await mvpLoad();rerender()}
+/* the reveal */
+function mvpRevealCheck(){const c=LV.mvp;if(!c||c.status!=='revealed')return;const k='seen-mvp-'+CUR;if(store.get(k))return;store.set(k,1);mvpReveal()}
+function mvpReveal(){const c=LV.mvp;if(!c||!c.winner)return;document.querySelector('.reveal')?.remove();const w=c.winner,g=mg(w),t=(c.totals||{})[w]||{};const o=document.createElement('div');o.className='reveal';o.style.setProperty('--c',g.color);
+ o.innerHTML=`<div class="rv-in"><p class="rv-k">The ${CUR} Wadobakens</p><h2 class="rv-t">Most Valuable Player</h2><div class="rv-drum">${(c.finalists||[]).map(m=>`<span>${esc(nm(m))}</span>`).join('')}</div><div class="rv-w"><div class="rv-crown">👑</div><h1>${esc(g.name)}</h1><p>${esc(tname(CUR,w)||'')}</p><p class="num">${t.pts||0} points · ${t.firsts||0} first-place vote${t.firsts===1?'':'s'}</p><div class="row" style="justify-content:center"><button class="btn y" data-awcard="mvp" data-who="${w}">Award card</button><button class="btn ghost" id="rvclose" style="color:#fff;background:transparent;border:1px solid #fff8">Close</button></div></div></div>`;
+ document.body.appendChild(o);requestAnimationFrame(()=>o.classList.add('go'));setTimeout(()=>o.classList.add('done'),3200)}
+/* award cards: an image to share in the group chat */
+async function awardCard(k,m){const A=(D.awards||{})[CUR]||{},g=mg(m),cv=document.createElement('canvas');cv.width=1080;cv.height=1350;const x=cv.getContext('2d');
+ const grd=x.createLinearGradient(0,0,1080,1350);grd.addColorStop(0,'#0b1226');grd.addColorStop(1,'#1d2b55');x.fillStyle=grd;x.fillRect(0,0,1080,1350);
+ x.fillStyle=g.color;x.fillRect(0,0,1080,22);x.globalAlpha=.16;x.beginPath();x.arc(540,600,430,0,7);x.fill();x.globalAlpha=1;
+ for(let i=0;i<1080;i+=60){x.fillStyle=i/60%2?'#ffffff':'#d8302b';x.fillRect(i,1180,60,12)}
+ if(LOGO.complete&&LOGO.naturalWidth)x.drawImage(LOGO,450,60,180,180);
+ x.textAlign='center';x.fillStyle='#ffd21f';x.font='800 40px "Barlow Condensed",sans-serif';x.fillText(`THE ${CUR} WADOBAKENS`,540,300);
+ x.fillStyle='#fff';x.font='italic 800 84px "Barlow Condensed",sans-serif';const words=AW[k][0].toUpperCase().split(' ');let l1='',l2='';words.forEach(w=>{if(!l2&&x.measureText(l1+w).width<960)l1+=w+' ';else l2+=w+' '});
+ x.fillText(l1.trim(),540,400);if(l2)x.fillText(l2.trim(),540,485);
+ x.font='170px serif';x.fillText(AW[k][1],540,l2?700:660);
+ x.fillStyle=g.color;x.font='italic 800 150px "Barlow Condensed",sans-serif';x.fillText(g.name.toUpperCase(),540,880);
+ x.fillStyle='#d5dcef';x.font='500 40px Barlow,sans-serif';x.fillText(tname(CUR,m)||g.full,540,945);
+ let stat='';if(k==='opoy')stat=`${f1(A.opoy[0].v)} points scored`;else if(k==='dpoy')stat=`${f1(A.dpoy[0].v)} points allowed`;else if(k==='mip'){const r=A.mip[0];stat=`${r.prec} → ${r.rec} · ${r.pap}% → ${r.ap}% vs everyone`}else{const t=(LV.mvp&&LV.mvp.totals||{})[m]||{};stat=`${t.pts||0} voting points · ${t.firsts||0} first-place votes`}
+ x.fillStyle='#fff';x.font='700 46px Barlow,sans-serif';x.fillText(stat,540,1040);
+ if(k==='dpoy'){x.fillStyle='#aebbd8';x.font='italic 500 32px Barlow,sans-serif';x.fillText('You had nothing to do with it, but we\'ll allow it.',540,1105)}
+ x.fillStyle='#aebbd8';x.font='500 28px Barlow,sans-serif';x.fillText(D.meta.league,540,1270);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));await shareBlob(blob,`${CUR}-${k}-${m}.png`,`${g.name}: ${CUR} ${AW[k][0]}`)}
+async function shareBlob(blob,name,title){const file=new File([blob],name,{type:'image/png'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title});return}}catch(e){if(e&&e.name==='AbortError')return}
+ if(downloads){try{await downloads.save({filename:name,data:blob});return}catch(e){}}
+ const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+
 function seasonSeg(key){if(key==='dSeason'&&!S.dSeason)S.dSeason=CUR;return `<div class="seg scrollx">${Object.keys(D.seasons).filter(y=>key!=='vSeason'||D.seasons[y].done).map(y=>`<button data-season="${y}" data-key="${key}" aria-pressed="${String(+y===S[key])}">${y}</button>`).join('')}</div>`}
 function gauge(v){const a=Math.max(-1,Math.min(1,v/3))*80;return `<svg viewBox="0 0 300 180" preserveAspectRatio="xMidYMid meet"><defs><linearGradient id="gg" x1="0" x2="1"><stop offset="0" stop-color="#d8302b"/><stop offset=".5" stop-color="#c9ced6"/><stop offset="1" stop-color="#2f5fd0"/></linearGradient></defs>
  <path d="M30 160 A120 120 0 0 1 270 160" fill="none" stroke="url(#gg)" stroke-width="26" stroke-linecap="round"/>
@@ -529,7 +625,7 @@ function vVault(){const ys=Object.keys(D.seasons).filter(y=>D.seasons[y].done);
  const remem=`<div class="rem">${D.remember.map(r=>`<div class="card" style="--c:${col(r.m)}">${chip(r.m,mg(r.m).full)}<p class="tiny" style="margin-top:6px">${r.first===r.last?r.first:`${r.first}–${r.last}`} · ${r.seasons.length} season${r.seasons.length>1?'s':''}${r.active?' · still in the league':''} · ${r.w}–${r.l}${r.t?'–'+r.t:''}</p><ul>${r.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="names">Team names: ${r.names.map(n=>esc(n.n)).join(' · ')}</p></div>`).join('')}</div>`;
  return `<div class="wrap" style="padding-top:20px"><div class="row"><img src="logo-560.png" alt="Wadobakens crest" style="width:110px"><div><h1>The Vault</h1><p class="sub">Est. 2018 · ${D.meta.ngames} games of history since ${D.meta.since}.</p></div></div>
 
- ${sec('banners','Champions','',banners)}${sec('managers','Manager cards','Tap anyone for their full card.',cards)}${sec('alltime','All-time standings','',at)}${sec('records','Record book','',recs)}${sec('drafts','Draft boards','Every pick from every draft since 2018, color-coded by position.',vaultBoards())}${sec('rivalry','Tale of the tape','Pick any two managers, current or former.',tape)}${sec('awards','Season awards','',awards)}${sec('wrapped','Season Wrapped','Every manager\'s season as a story. Pick a season and a manager.',`<div class="row"><select id="wy">${Object.keys(D.wrapped).reverse().map(y=>`<option value="${y}">${y}${D.seasons[y].done?'':' (so far)'}</option>`).join('')}</select><select id="wm">${Object.keys(D.managers).filter(m=>D.wrapped[CUR]&&D.wrapped[CUR][m]||Object.values(D.wrapped).some(s=>s[m])).map(m=>`<option value="${m}" ${m===(S.me||S.focus)?'selected':''}>${esc(nm(m))}</option>`).join('')}</select><button class="btn y" id="wplay">Play Wrapped</button></div>`)}
+ ${sec('banners','Champions','',banners)}${sec('managers','Manager cards','Tap anyone for their full card.',cards)}${sec('alltime','All-time standings','',at)}${sec('records','Record book','',recs)}${sec('drafts','Draft boards','Every pick from every draft since 2018, color-coded by position.',vaultBoards())}${sec('rivalry','Tale of the tape','Pick any two managers, current or former.',tape)}${sec('awards','Season awards','',officialAwards()+awards)}${sec('wrapped','Season Wrapped','Every manager\'s season as a story. Pick a season and a manager.',`<div class="row"><select id="wy">${Object.keys(D.wrapped).reverse().map(y=>`<option value="${y}">${y}${D.seasons[y].done?'':' (so far)'}</option>`).join('')}</select><select id="wm">${Object.keys(D.managers).filter(m=>D.wrapped[CUR]&&D.wrapped[CUR][m]||Object.values(D.wrapped).some(s=>s[m])).map(m=>`<option value="${m}" ${m===(S.me||S.focus)?'selected':''}>${esc(nm(m))}</option>`).join('')}</select><button class="btn y" id="wplay">Play Wrapped</button></div>`)}
  ${sec('players','Player pages','Every NFL player who ever touched a Wadobakens roster.',`<input id="pq" type="search" placeholder="Search a player, like Josh Allen" style="width:100%;max-width:480px;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);min-height:44px"><div id="plist" style="margin-top:12px">${playerResults('')}</div>`)}
  ${sec('timeline','League timeline','Who came, who left, who won.',tl)}${sec('remembrance','Hall of Remembrance','Everyone who has ever had a team in this league, one season or all of them.',remem)}</div>`}
 
@@ -578,7 +674,7 @@ function vMe(){if(!S.me||!D.careers[S.me])return `<div class="wrap band"><h1>Mak
   <p class="tiny" style="margin-top:14px">Recap voice</p><div class="seg"><button data-roast="1" aria-pressed="${S.cust.roast}">Roast me</button><button data-roast="0" aria-pressed="${!S.cust.roast}">Keep it clean</button></div>
   <p class="tiny" style="margin-top:6px">Not ${esc(nm(m))}? <button class="btn ghost" id="pickme" style="min-height:36px;padding:6px 12px">Switch team</button></p></div></div><p class="tiny">Saved on this device.</p></details>`;
  return `<div class="wrap" style="padding-top:20px"><div class="mehero"><div><p class="sub">${esc(mg(m).full)} · ${esc(tname(CUR,m)||'former manager')}</p><h1>${esc(nm(m))}${m===D.meta.commish?'<span class="cbadge" style="font-size:16px">Commissioner</span>':''}</h1><p class="num" style="font-size:24px;font-weight:700;margin:0">${SO.table.find(x=>x.m===m)?`${rec(SO.table.find(x=>x.m===m))} in ${CUR} · `:''}${D.careers[m].w}–${D.careers[m].l} all-time</p></div><img src="logo-560.png" alt=""></div>
- ${annBanner()}<div class="cards">${ord.map(k=>cards[k]).join('')}</div>${cust}</div>`}
+ ${annBanner()}${mvpBanner()}<div class="cards">${ord.map(k=>cards[k]).join('')}</div>${cust}</div>`}
 function openPicker(){if(live()){openAccount();return}const act=SO.table.map(a=>a.m);
  $('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><div class="row"><img src="logo-160.png" alt="" style="width:64px"><div><h2>Who are you?</h2><p>Pick your team. The site remembers it on this device.</p></div></div></div><div class="sbody"><div class="mgrs">${act.map(m=>`<button class="mcard" data-pickm="${m}" style="--c:${col(m)}"><b>${esc(nm(m))}</b><small>${esc(mg(m).full)}</small><small>${esc(tname(CUR,m))}</small><span class="num">${rec(SO.table.find(a=>a.m===m))}</span></button>`).join('')}</div><button class="btn ghost" id="justlook">Just looking around</button></div>`;
  $('#sheet').classList.add('open')}
@@ -671,7 +767,10 @@ async function sbLoad(){if(!SB)return;
  const mine=LV.user&&LV.profiles.find(p=>p.user_id===LV.user.id);LV.claim=mine?mine.manager_id:null;
  const r=LV.claim&&LV.roles.find(x=>x.manager_id===LV.claim);LV.role=r?r.role:null;LV.admin=!!r;
  if(LV.claim&&S.me!==LV.claim){S.me=LV.claim;S.focus=LV.claim;store.set('me',S.me);applyMe()}
- applyMe();if(D)rerender()}
+ await mvpLoad();applyMe();if(D)rerender();mvpRevealCheck()}
+async function mvpLoad(){LV.mvp=LV.settings['mvp-'+CUR]||null;LV.mvpMine=null;LV.mvpCount=0;LV.mvpTally=null;if(!SB||!LV.mvp)return;
+ try{const {data}=await SB.rpc('mvp_mine',{p_season:CUR});if(data){LV.mvpMine=data.mine;LV.mvpCount=data.count}}catch(e){}
+ if(LV.role==='commissioner'){try{const {data}=await SB.rpc('mvp_tally',{p_season:CUR});LV.mvpTally=data}catch(e){}}}
 function annBanner(){const a=LV.ann[0];if(!a)return '';return `<div class="card" style="border-left:8px solid #d8302b;margin-top:16px"><b class="k" style="display:block;font:800 18px 'Barlow Condensed';color:var(--flagInk)">🚨 From the Commissioner 🚨</b><p style="white-space:pre-wrap">${esc(a.body)}</p><p class="tiny">${new Date(a.created_at).toLocaleString()}</p></div>`}
 function openAccount(){const u=LV.user;
  $('#sheetin').innerHTML=`<div class="shead" style="--c:#183d8d"><button class="x" id="close" aria-label="Close">×</button><div class="row"><img src="logo-160.png" alt="" style="width:64px"><div><h2>${u?(LV.claim?nm(LV.claim):'Claim your team'):'Sign in'}</h2><p>${u?esc(u.email):'One account per manager. Your team, your bets, your votes.'}</p></div></div></div><div class="sbody">
@@ -717,6 +816,7 @@ function openAdmin(){if(!LV.admin)return;const ms=SO.table.map(a=>a.m),P=LV.sett
  const nextWk=Math.min(C.reg,C.live+1);
  $('#sheetin').innerHTML=`<div class="shead" style="--c:#b22b27"><button class="x" id="close" aria-label="Close">×</button><h2>Commissioner panel</h2><p>${esc(nm(LV.claim))} · changes show up for the whole league right away.</p></div><div class="sbody">
  <div class="card"><h3>Post an announcement</h3><textarea id="annt" placeholder="From the Commissioner…"></textarea><div class="row" style="margin-top:8px"><button class="btn y" id="annpost">Post</button>${LV.ann[0]?`<button class="btn ghost" data-del-ann="${LV.ann[0].id}">Delete latest</button>`:''}</div></div>
+ ${LV.role==='commissioner'?mvpAdminCard():''}
  <div class="card"><h3>Sportsbook</h3><p class="tiny">Feature as many games as you want, any week. Labels and odds are yours to set. Suggested picks are pre-checked: the closest game and the most lopsided one.</p>
   ${(()=>{const wks=[...new Set([C.live,...REM().map(g=>g.wk)])].filter(w=>w<=C.reg).sort((a,b)=>a-b);const W=S.bkWk&&wks.includes(S.bkWk)?S.bkWk:(wks.includes(nextWk)?nextWk:wks[0]);
    const pub=LV.lines.filter(l=>l.week===W&&l.season===CUR),L=W?lines(W).filter(l=>!pub.some(p=>(p.a===l.a&&p.b===l.b)||(p.a===l.b&&p.b===l.a))):[],f=pub.length?{}:suggestFeatured(L);
@@ -738,7 +838,18 @@ function openAdmin(){if(!LV.admin)return;const ms=SO.table.map(a=>a.m),P=LV.sett
  <div class="card"><h3>Team claims</h3><table><tbody>${ms.map(m=>{const p=LV.profiles.find(x=>x.manager_id===m);return `<tr><td>${chip(m)}</td><td>${p?'Claimed':'<span class="tiny">Open</span>'}</td><td class="n">${p?`<button class="btn ghost" data-unclaim="${p.user_id}" style="min-height:36px;padding:4px 10px">Reset</button>`:''}</td></tr>`}).join('')}</tbody></table></div></div>`;
  $('#sheet').classList.add('open')}
 function lastPlace(){return stand().sort((a,b)=>(a.w-b.w)||(a.pf-b.pf))[0].m}
+function nextThu8(){const d=new Date();const add=(4-d.getDay()+7)%7;d.setDate(d.getDate()+add);d.setHours(20,0,0,0);if(d<=new Date())d.setDate(d.getDate()+7);const p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T20:00`}
+function mvpAdminCard(){const A=(D.awards||{})[CUR],c=LV.mvp,st=c?c.status:'not open';if(!A)return '';const fins=(c&&c.finalists)||A.mvp.slice(0,3).map(x=>x.m),T=(LV.mvpTally||{}).totals||{};
+ return `<div class="card"><h3>MVP vote</h3><p class="tiny">Only you can see this. Status: <b>${esc(st)}</b>${c&&c.close_at?` · closes ${esc(new Date(c.close_at).toLocaleString())}`:''}. ${A.final?'':'The regular season isn\'t over yet, so these are the current top 3.'}</p>
+ <table><thead><tr><th>Finalist</th><th class="n">Points</th><th class="n">1st-place</th></tr></thead><tbody>${fins.map(m=>`<tr><td>${chip(m)}</td><td class="n">${c?(T[m]||{}).pts??0:'—'}</td><td class="n">${c?(T[m]||{}).firsts??0:'—'}</td></tr>`).join('')}</tbody></table>
+ <p class="tiny">${(LV.mvpTally||{}).count||0} of ${SO.table.length} have voted. 1st place = 3 points, 2nd = 1. Ties go to the higher MVP score, then most first-place votes.</p>
+ ${st==='revealed'?`<p><b>Revealed:</b> ${esc(nm(c.winner))}.</p><div class="row"><button class="btn ghost" data-mvpa="open">Reopen voting</button></div>`:`<div class="row"><label class="tiny">Voting closes <input type="datetime-local" id="mvpclose" value="${nextThu8()}" style="min-height:40px"></label>
+ ${st!=='open'?`<button class="btn y" data-mvpa="open">${c?'Reopen voting':'Open voting now'}</button>`:`<button class="btn ghost" data-mvpa="close">Close voting</button>`}${c?`<button class="btn y" data-mvpa="reveal">Reveal the MVP</button>`:''}</div>
+ <p class="tiny">Voting opens by itself when the regular season ends. Revealing shows the winner to everyone at once and sends a notification.</p>`}</div>`}
 async function adminAct(t){const ok=r=>{if(r&&r.error){alert0(r.error.message);return false}return true};let r;
+ if(t.dataset.mvpa){const a=t.dataset.mvpa,A=(D.awards||{})[CUR];if(a==='reveal'&&!confirm('Reveal the MVP to the whole league now?'))return true;
+  const args={p_season:CUR,p_action:a};if(a==='open'){args.p_finalists=(LV.mvp&&LV.mvp.finalists)||A.mvp.slice(0,3).map(x=>x.m);const v=$('#mvpclose')&&$('#mvpclose').value;if(v)args.p_close=new Date(v).toISOString()}
+  r=await SB.rpc('mvp_admin',args);if(!ok(r))return true;await sbLoad();openAdmin();if(a==='reveal'){closeSheet();mvpReveal()}return true}
  if(t.id==='annpost'){const b=$('#annt').value.trim();if(!b)return;r=await SB.from('announcements').insert({body:b,author:LV.claim})}
  else if(t.dataset.delAnn){r=await SB.from('announcements').delete().eq('id',+t.dataset.delAnn)}
  else if(t.dataset.bkwk){S.bkWk=+t.dataset.bkwk;openAdmin();return true}
@@ -886,10 +997,11 @@ function openCard(m,tab){const c=D.careers[m],g=mg(m);if(!c)return;
  <div class="sbody" id="pbody">${T==='overview'?cardOverview(m,c,g):T==='seasons'?cardSeasons(c):T==='h2h'?cardH2H(m,g):'<p class="tiny">Loading rosters…</p>'}</div>`;
  $('#sheet').style.setProperty('--c',g.color);$('#sheet').classList.add('open');
  if(T==='roster')cardRoster(m,g);}
-function cardOverview(m,c,g){const X=D.weird,rv=X.rivals[m],ride=X.ride[m]||[];
+function cardOverview(m,c,g){const X=D.weird,rv=X.rivals[m],ride=X.ride[m]||[],tr=trophies(m);
  const st=[['All-play',pc(c.ap)],['Luck',(c.luck>0?'+':'')+f1(c.luck)+' W'],['Lineup efficiency',f1(c.eff*100)+'%'],['Best game',c.pr?f2(c.pr.best.p):'—'],['Best streak',c.wstreak+' wins'],['Records held',c.records||0],['Pickups',c.adds],['Trades',c.trades]];
  const notes=(c.partial||[]).map(p=>`${p.y}: weeks ${p.a}–${p.b||'end'} only (${p.b?'handed the team to':'took over from'} ${p.other.map(nm).join(', ')})`);
- return `<div class="pgrid">${st.map(([k,v])=>`<div><b class="num">${esc(v)}</b><small>${k}</small></div>`).join('')}</div>
+ return `${tr.length?`<div><h3>Trophy case</h3><div class="tcase">${tr.map(t=>`<button class="troph" data-awcard-y="${t.y}" title="${esc(AW[t.k][0])}"><span>${AW[t.k][1]}</span><b>${t.k==='mvp'?'MVP':t.k==='opoy'?'Offensive POY':t.k==='dpoy'?'Defensive POY':'Most Improved'}</b><small>${t.y}</small></button>`).join('')}</div></div>`:''}
+ <div class="pgrid">${st.map(([k,v])=>`<div><b class="num">${esc(v)}</b><small>${k}</small></div>`).join('')}</div>
  ${notes.length?`<p class="tiny">${notes.map(esc).join('<br>')}</p>`:''}
  ${(D.badges[m]||[]).length?`<div><h3>Badges</h3><div class="badges" style="margin-top:8px">${D.badges[m].map(b=>`<div class="badge"><b>${esc(b[0])}</b><small>${esc(b[1])}</small></div>`).join('')}</div></div>`:''}
  ${rv?`<div class="pduo">${rv.nem?`<div><small>Nemesis</small>${chip(rv.nem.o)}<b class="num bad">${rv.nem.w}–${rv.nem.l}</b></div>`:''}${rv.vic?`<div><small>Favorite victim</small>${chip(rv.vic.o)}<b class="num good">${rv.vic.w}–${rv.vic.l}</b></div>`:''}</div>`:''}
@@ -928,7 +1040,7 @@ async function share(kind,who){let blob,name;
  if(kind==='path'){const m=S.focus,P=S.paths[m],mc=S.mc[m];blob=await drawCard(nm(m),`${tname(CUR,m)} · ${pc(mc.po)} playoff odds`,[['Playoff path',P.po],['#1 seed path',P.one]],col(m));name=`${m}-path.png`}
  else if(kind==='luck'){const a=D.seasons[S.season].table.find(a=>a.m===S.focus)||D.seasons[S.season].table[0];blob=await drawCard(`Luck: ${a.luck>0?'+':''}${f1(a.luck)}`,`${nm(a.m)} · ${S.season}`,[['Record',`${rec(a)} actual, ${a.apw}–${a.apl} against everyone`],['Expected wins',f1(a.xw)],['Verdict',a.luck>1?'Blessed. Buy a lottery ticket.':a.luck<-1?'Cursed. The schedule hates you.':'Right about what you deserve.']],col(a.m));name=`${a.m}-luck.png`}
  else{const c=D.careers[who];blob=await drawCard(nm(who),mg(who).full,[['All-time',`${c.w}–${c.l}${c.t?'–'+c.t:''}, ${f1(c.ppg)} points per game`],['Titles',c.titles.length?c.titles.join(', '):'None yet'],['Badges',(D.badges[who]||[]).map(b=>b[0]).join(', ')||'None yet']],col(who));name=`${who}-card.png`}
- try{await downloads.save({filename:name,data:blob})}catch(e){}}
+ await shareBlob(blob,name,'Wadobakens HQ')}
 
 /* ---------- Ask the League ---------- */
 let sample=null;
@@ -971,7 +1083,7 @@ const VIEWS={playoffs:vPlayoffs,me:vMe,live:vLive,activity:vActivity,rules:vRule
 function render(){let h=(location.hash||(S.me?'#me':'#live')).slice(1);let mm=null;if(h.startsWith('m-')){mm=h.slice(2);h='vault'}if(!VIEWS[h])h=S.me?'me':'live';
  document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+h));$('#morebtn').classList.toggle('on',['lab','trades','vault','rules'].includes(h));
  if(h==='activity'&&!ACT)loadActivity().then(()=>{if((location.hash||'').slice(1)==='activity')rerender()});if(h==='rules'&&!CONST)fetch('constitution.json').then(r=>r.json()).then(c=>{CONST=c;rerender()}).catch(()=>{});
- $('#view').innerHTML=VIEWS[h]();if(h==='vault')loadPlayers().then(()=>{const l=$('#plist');if(l)l.innerHTML=playerResults($('#pq')?.value||'')});document.querySelectorAll('.share').forEach(b=>b.style.display=downloads?'':'none');buildJump();if(mm&&D.careers[mm])openCard(mm)}
+ $('#view').innerHTML=VIEWS[h]();if(h==='vault')loadPlayers().then(()=>{const l=$('#plist');if(l)l.innerHTML=playerResults($('#pq')?.value||'')});document.querySelectorAll('.share').forEach(b=>b.style.display='');buildJump();if(mm&&D.careers[mm])openCard(mm)}
 function rerender(){const y=scrollY;render();scrollTo(0,y)}
 const JLAB={"Week \\d+ scoreboard":'Scoreboard',"'s path$":'My path',"^The Ledger":'Ledger','^Projected bracket':'Bracket','^Live bracket':'Bracket','^Championship odds':'Title odds','^Playoff Machine':'Machine','^Playoff scenarios':'Scenarios','^How it works':'Format',"^Commissioner's Desk":'Commish','Sportsbook$':'Sportsbook','^FAAB':'FAAB','^Every score':'Every score','^The one that got away':'Got away','^Rivalry Week':'Rivalry Week','^Best pickups':'Best pickups','^Manager cards':'Managers','^All-time standings':'Standings','^Record book':'Records','^Season awards':'Awards','^Season Wrapped':'Wrapped','^Player pages':'Players','^League timeline':'Timeline','^Hall of Remembrance':'Remembrance','^Trade autopsies':'Autopsies','^GM Report Card':'Report cards','^What-If Machine':'What-if','^Projection check':'Projections','^Your \\d+ Wrapped':'Wrapped','^Luck and lineups':'Luck','^Nemesis and victims':'Rivals','^Players that defined':'My players','^Rings deserved':'Rings','^Section \\d+: ':''};
 function jlab(t){t=t.trim();for(const[k,v]of Object.entries(JLAB)){const re=new RegExp(k);if(re.test(t))return v||t.replace(re,'')}return t.length>22?t.split(/[,:·]/)[0].trim():t}
@@ -1005,6 +1117,14 @@ document.addEventListener('click',e=>{if(e.target.closest('#brand')){const st=$(
  if(t.dataset.focus){S.focus=t.dataset.focus;store.set('focus',S.focus);rerender();if(location.hash==='#live'||!location.hash)document.getElementById('path')?.scrollIntoView({behavior:'smooth'});return}
  if(t.id==='close'||e.target===$('#sheet')){closeSheet();store.set('asked',1);return}
  if(t.dataset.share){share(t.dataset.share,t.dataset.who);return}
+ if(t.dataset.goto){e.preventDefault();const id=t.dataset.goto;location.hash=t.getAttribute('href');setTimeout(()=>{const el=document.getElementById(id);if(el){const bar=document.querySelector('#view .jumpwrap');scrollTo({top:el.getBoundingClientRect().top+scrollY-((parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--jt'))||0)+(bar?bar.offsetHeight:0)+8),behavior:'smooth'})}},200);return}
+ if(t.dataset.mv1){S.mv1=t.dataset.mv1;if(S.mv2===S.mv1)S.mv2=null;rerender();return}
+ if(t.dataset.mv2){S.mv2=t.dataset.mv2;if(S.mv1===S.mv2)S.mv1=null;rerender();return}
+ if(t.id==='mvpcast'){mvpCast();return}
+ if(t.id==='mebtn2'){openAccount();return}
+ if(t.dataset.awcard){awardCard(t.dataset.awcard,t.dataset.who);return}
+ if(t.id==='mvpreplay'){mvpReveal();return}
+ if(t.id==='rvclose'){document.querySelector('.reveal')?.remove();return}
  if(t.dataset.ctab){openCard(S.cardM,t.dataset.ctab);return}
  if(t.dataset.rosy){S.rosY=+t.dataset.rosy;S.rosW=null;cardRoster(S.cardM,mg(S.cardM));return}
  if(t.dataset.rosw){S.rosW=+t.dataset.rosw;cardRoster(S.cardM,mg(S.cardM));return}
@@ -1031,7 +1151,7 @@ document.addEventListener('click',e=>{if(e.target.closest('#brand')){const st=$(
  if(t.dataset.bet){placeBet(t);return}
  if(t.dataset.unbet){SB.from('bets').delete().eq('id',+t.dataset.unbet).then(r=>{if(r.error)alert0(r.error.message);sbLoad()});return}
  if(t.dataset.vote){castVote(t);return}
- if(LV.admin&&t.closest('#sheetin')){adminAct(t).then(()=>{});if(t.id==='annpost'||t.dataset.delAnn||t.dataset.pub||t.dataset.lock||t.dataset.settle||t.dataset.dellines||t.id==='fadd'||t.dataset.apply||t.id==='ppost'||t.id==='psave'||t.id==='pspin'||t.id==='paysave'||t.id==='booksave'||t.dataset.unclaim||t.dataset.bkwk||t.dataset.plsave||t.dataset.pldel||t.id==='cxadd')return}
+ if(LV.admin&&t.closest('#sheetin')){adminAct(t).then(()=>{});if(t.id==='annpost'||t.dataset.delAnn||t.dataset.pub||t.dataset.lock||t.dataset.settle||t.dataset.dellines||t.id==='fadd'||t.dataset.apply||t.id==='ppost'||t.id==='psave'||t.id==='pspin'||t.id==='paysave'||t.id==='booksave'||t.dataset.unclaim||t.dataset.bkwk||t.dataset.plsave||t.dataset.pldel||t.id==='cxadd'||t.dataset.mvpa)return}
  if(t.dataset.copy){const k=t.dataset.copy;copyTxt(k==='book'?bookText(+t.dataset.wk):k==='paths'?pathsText():ledgerText(C.ledger[C.ledger.length-1]),t);return}
  if(t.dataset.wrap){openWrapped(t.dataset.wrap,t.dataset.wm);return}
  if(t.id==='wplay'){openWrapped($('#wy').value,$('#wm').value);return}
