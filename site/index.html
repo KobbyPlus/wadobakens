@@ -360,6 +360,13 @@ textarea{width:100%;font:16px Barlow;border:1px solid var(--line);border-radius:
 
 /* Mouse and trackpad: show every pill instead of hiding some off the edge */
 @media (hover:hover) and (pointer:fine){.pseg,.seg.scrollx{flex-wrap:wrap;overflow-x:visible}.jumpbar:hover,.tabs:hover{scrollbar-width:thin}}
+
+.polist{display:grid;gap:8px;margin-top:12px}
+.poy{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--panel2)}
+.poy>b{font:italic 800 22px/1.1 "Barlow Condensed",sans-serif}.poy.miss{opacity:.6}
+.poy .tag{display:inline-block;font:700 12px "Barlow Condensed",sans-serif;letter-spacing:.04em;background:var(--line);border-radius:6px;padding:1px 7px;margin-right:4px}
+.pogs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.pog{font-size:13px;font-weight:700;border-radius:8px;padding:3px 8px;background:var(--panel)}.pog.w{color:var(--win)}.pog.l{color:var(--red)}.pog small{font-weight:500;color:var(--mute)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -959,13 +966,14 @@ function vRules(){if(!CONST)return '<div class="wrap band"><p class="tiny">Loadi
 let ACT=null;
 async function loadActivity(){if(!ACT){try{ACT=await (await fetch('activity.json')).json()}catch(e){ACT=[]}}return ACT}
 const AF={type:'all',m:'all',y:null,n:60};
+const seasonOf=ts=>{const d=new Date(ts);return d.getMonth()>=6?d.getFullYear():d.getFullYear()-1};
 function actItems(){const y=AF.y||CUR,out=[];
  (ACT||[]).forEach(r=>{if(AF.y!=='all'&&r[1]!==+y)return;out.push({ts:r[0],y:r[1],wk:r[2],k:r[3],m:r[4],add:r[5],drop:r[6],bid:r[7],b:r[8]})});
- if(live()){LV.ledger.forEach(x=>out.push({ts:Date.parse(x.created_at),y:CUR,k:x.reason.startsWith('Sportsbook')?'S':'C',m:x.manager_id,amt:x.amount,why:x.reason,applied:x.applied}));
-  LV.bets.forEach(b=>{const l=LV.lines.find(l=>l.id===b.line_id);if(l)out.push({ts:Date.parse(b.created_at),y:CUR,k:'B',m:b.manager_id,l,b})});
-  LV.ann.forEach(a=>out.push({ts:Date.parse(a.created_at),y:CUR,k:'A',m:a.author,body:a.body}))}
+ if(live()){LV.ledger.forEach(x=>out.push({ts:Date.parse(x.created_at),y:seasonOf(x.created_at),k:x.reason.startsWith('Sportsbook')?'S':'C',m:x.manager_id,amt:x.amount,why:x.reason,applied:x.applied}));
+  LV.bets.forEach(b=>{const l=LV.lines.find(l=>l.id===b.line_id);if(l)out.push({ts:Date.parse(b.created_at),y:l.season||seasonOf(b.created_at),k:'B',m:b.manager_id,l,b})});
+  LV.ann.forEach(a=>out.push({ts:Date.parse(a.created_at),y:seasonOf(a.created_at),k:'A',m:a.author,body:a.body}))}
  const T={all:null,trades:['T'],waivers:['W'],fa:['F'],commish:['C','A'],book:['S','B']}[AF.type];
- return out.filter(x=>(!T||T.includes(x.k))&&(AF.m==='all'||x.m===AF.m||x.b===AF.m)).sort((a,b)=>(b.ts||0)-(a.ts||0))}
+ return out.filter(x=>(AF.y==='all'||x.y===+y)&&(!T||T.includes(x.k))&&(AF.m==='all'||x.m===AF.m||x.b===AF.m)).sort((a,b)=>(b.ts||0)-(a.ts||0))}
 const pl=p=>`<b>${esc(p[0])}</b> <span class="tiny">${esc(p[1])}${p[2]?' · '+esc(p[2]):''}</span>`;
 function actRow(x){const lab={W:['Waiver claim','#183d8d'],F:['Free agent','#55607a'],T:['Trade','#d8302b'],C:['Commissioner','#b22b27'],A:['Announcement','#b22b27'],S:['Sportsbook','#7a3fd0'],B:['Bet placed','#7a3fd0']}[x.k];
  let body='';
@@ -1045,12 +1053,30 @@ function openCard(m,tab){const c=D.careers[m],g=mg(m);if(!c)return;
  <div class="sbody" id="pbody">${T==='overview'?cardOverview(m,c,g):T==='seasons'?cardSeasons(c):T==='h2h'?cardH2H(m,g):'<p class="tiny">Loading rosters…</p>'}</div>`;
  $('#sheet').style.setProperty('--c',g.color);$('#sheet').classList.add('open');
  if(T==='roster')cardRoster(m,g);}
+function poResume(m){const out=[];const rn=(i,n)=>i===n-1?'Final':i===n-2?'Semifinal':i===n-3?(n>3?'Quarterfinal':'First Round'):'First Round';
+ Object.keys(D.brackets||{}).map(Number).sort((a,b)=>a-b).forEach(y=>{const b=D.brackets[y],s=D.seasons[y];if(!b||!s||(!b.started&&!s.done))return;
+  if(!b.seeds||b.seeds[m]==null){const pt=((D.careers[m]||{}).partial||[]).find(q=>q.y===y&&q.b);if(pt){out.push({y,left:pt});return}if(mg(m).seasons.includes(y)&&s.done)out.push({y,miss:1});return}
+  const R=b.rounds||[],games=[];let bye=false;
+  R.forEach((r,i)=>{if((r.byes||[]).includes(m))bye=true;r.games.forEach(g=>{if(g.a!==m&&g.b!==m)return;const me=g.a===m,o=me?g.b:g.a,p=me?g.ap:g.bp,op=me?g.bp:g.ap;games.push({rd:rn(i,R.length),o,p,op,done:g.done&&!g.live,w:g.done&&!g.live?(g.w===m):null})})});
+  const lost=games.find(x=>x.w===false);
+  out.push({y,seed:b.seeds[m],bye,games,champ:s.done&&s.champ===m,lost,alive:!lost&&!(s.done&&s.champ===m),unoff:s.unofficial})});
+ return out}
+function poBlock(m){const P=poResume(m),apps=P.filter(x=>!x.miss&&!x.left),played=P.filter(x=>!x.left).length;if(!played)return '';
+ const gs=apps.flatMap(x=>x.games.filter(g=>g.done)),w=gs.filter(g=>g.w).length,l=gs.length-w;
+ const finals=apps.filter(x=>x.games.some(g=>g.rd==='Final'&&g.done)),titles=apps.filter(x=>x.champ&&!x.unoff);
+ const best=apps.length?Math.min(...apps.map(x=>x.seed)):null,ppg=gs.length?gs.reduce((s,g)=>s+g.p,0)/gs.length:0;
+ const tiles=[['Appearances',`${apps.length} of ${played}`],['Playoff Record',gs.length?`${w}–${l}`:'—'],['Byes',apps.filter(x=>x.bye).length],['Finals',finals.length],['Titles',titles.length],['Best Seed',best?'#'+best:'—'],['Playoff PPG',gs.length?f1(ppg):'—'],['Win %',gs.length?pc(w/gs.length):'—']];
+ const res=x=>x.left?`<span class="tiny">Handed the team to ${x.left.other.map(o=>esc(nm(o))).join(', ')} after week ${x.left.b}</span>`:x.miss?'<span class="tiny">Missed the playoffs</span>':x.champ?`<b class="good">${x.unoff?'Champion (unofficial)':'Champion 🏆'}</b>`:x.lost?`<span>Lost the ${x.lost.rd.toLowerCase()} to ${esc(nm(x.lost.o))}</span>`:'<span>Still alive</span>';
+ const gl=x=>x.games.filter(g=>g.done).map(g=>`<span class="pog ${g.w?'w':'l'}">${g.rd==='Final'?'Final':g.rd==='Semifinal'?'Semi':g.rd==='Quarterfinal'?'QF':'R1'} ${g.w?'W':'L'} ${f2(g.p)}–${f2(g.op)} <small>vs ${esc(nm(g.o))}</small></span>`).join('');
+ return `<div><h3>Playoff Résumé</h3><div class="pgrid">${tiles.map(([k,v])=>`<div><b class="num">${esc(String(v))}</b><small>${k}</small></div>`).join('')}</div>
+ <div class="polist">${P.slice().reverse().map(x=>`<div class="poy${x.miss||x.left?' miss':''}"><b class="num">${x.y}${x.unoff?'*':''}</b><div><div>${x.miss||x.left?'':`<span class="tag">#${x.seed} seed${x.bye?' · bye':''}</span> `}${res(x)}</div>${x.miss||x.left?'':`<div class="pogs">${gl(x)}</div>`}</div></div>`).join('')}</div></div>`}
 function cardOverview(m,c,g){const X=D.weird,rv=X.rivals[m],ride=X.ride[m]||[],tr=trophies(m);
  const st=[['All-play',pc(c.ap)],['Luck',(c.luck>0?'+':'')+f1(c.luck)+' W'],['Lineup efficiency',f1(c.eff*100)+'%'],['Best game',c.pr?f2(c.pr.best.p):'—'],['Best streak',c.wstreak+' wins'],['Records held',c.records||0],['Pickups',c.adds],['Trades',c.trades]];
  const notes=(c.partial||[]).map(p=>`${p.y}: weeks ${p.a}–${p.b||'end'} only (${p.b?'handed the team to':'took over from'} ${p.other.map(nm).join(', ')})`);
  return `${tr.length?`<div><h3>Trophy case</h3><div class="tcase">${tr.map(t=>`<button class="troph" data-awcard-y="${t.y}" title="${esc(AW[t.k][0])}"><span>${AW[t.k][1]}</span><b>${t.k==='mvp'?'MVP':t.k==='opoy'?'Offensive POY':t.k==='dpoy'?'Defensive POY':'Most Improved'}</b><small>${t.y}</small></button>`).join('')}</div></div>`:''}
  <div class="pgrid">${st.map(([k,v])=>`<div><b class="num">${esc(v)}</b><small>${k}</small></div>`).join('')}</div>
  ${notes.length?`<p class="tiny">${notes.map(esc).join('<br>')}</p>`:''}
+ ${poBlock(m)}
  ${(D.badges[m]||[]).length?`<div><h3>Badges</h3><div class="badges" style="margin-top:8px">${D.badges[m].map(b=>`<div class="badge"><b>${esc(b[0])}</b><small>${esc(b[1])}</small></div>`).join('')}</div></div>`:''}
  ${rv?`<div class="pduo">${rv.nem?`<div><small>Nemesis</small>${chip(rv.nem.o)}<b class="num bad">${rv.nem.w}–${rv.nem.l}</b></div>`:''}${rv.vic?`<div><small>Favorite victim</small>${chip(rv.vic.o)}<b class="num good">${rv.vic.w}–${rv.vic.l}</b></div>`:''}</div>`:''}
  ${ride.length?`<div><h3>Ride or die</h3><div class="pride">${ride.map(p=>`<span><b>${esc(p.n)}</b><small>${p.starts} starts · ${f1(p.pts)} pts</small></span>`).join('')}</div></div>`:''}
